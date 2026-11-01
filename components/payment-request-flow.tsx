@@ -26,6 +26,12 @@ type PaymentRequestFlowProps = {
 const PIN_LENGTH = 4;
 const MAX_DIGITS = 9;
 const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/** Schnellauswahl beim QR-Scan – Werte in Cent. */
+const QUICK_AMOUNTS = [
+  { label: "1 €", cents: "100" },
+  { label: "2 €", cents: "200" },
+  { label: "3 €", cents: "300" },
+] as const;
 
 export function PaymentRequestFlow({
   payerUserId,
@@ -53,6 +59,11 @@ export function PaymentRequestFlow({
   function handleAmountBackspace() {
     setMessage("");
     setAmountInput((current) => removeLastDigit(current));
+  }
+
+  function handleQuickAmount(cents: string) {
+    setMessage("");
+    setAmountInput(cents);
   }
 
   function goToPinStep() {
@@ -179,6 +190,30 @@ export function PaymentRequestFlow({
               {amountCents === 0 ? "0,00 €" : formatEuroFromCents(amountCents)}
             </p>
           </div>
+
+          {isScanMode ? (
+            <div className="flex items-center justify-center gap-2">
+              {QUICK_AMOUNTS.map((preset) => {
+                const isSelected = amountInput === preset.cents;
+                return (
+                  <button
+                    key={preset.cents}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleQuickAmount(preset.cents)}
+                    className={cn(
+                      "h-11 min-w-[76px] rounded-full px-5 text-sm font-semibold transition-all active:scale-95",
+                      isSelected
+                        ? "bg-primary-container text-white glow-effect"
+                        : "glass-card text-on-surface hover:bg-surface-container",
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           <NumericKeypad
             onAppend={handleAmountAppend}
