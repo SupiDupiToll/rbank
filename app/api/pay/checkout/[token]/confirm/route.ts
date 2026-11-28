@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { getRequestIp } from "@/lib/api-helpers";
+import {
+  enforceCsrf,
+  enforceSameOrigin,
+  getRequestIp,
+} from "@/lib/api-helpers";
 import {
   completeCheckoutPayment,
   getPaymentSessionByToken,
@@ -28,6 +32,21 @@ export async function POST(request: Request, context: Params) {
     return NextResponse.json({ error: "Ungueltiger Token." }, { status: 400 });
   }
 
+  // Nativer Dashboard-Checkout (gescannter Händler-QR-Code): Der eingeloggte
+  // Nutzer zahlt, nicht ein evtl. vorhandenes Checkout-Cookie eines anderen
+  // Nutzers. Der Aufruf kommt aus der App und wird wie andere Mutationen
+  // gegen CSRF/Fremd-Origins geschützt.
+  const isNativeCheckout =
+    request.headers.get("x-rbank-native-checkout") === "1";
+
+  if (isNativeCheckout) {
+    const originError = enforceSameOrigin(request);
+    if (originError) return originError;
+
+    const csrfError = enforceCsrf(request);
+    if (csrfError) return csrfError;
+  }
+
   const session = await getPaymentSessionByToken(parsedToken.data);
   if (!session) {
     return NextResponse.json({ error: "Zahlung nicht gefunden." }, { status: 404 });
@@ -38,9 +57,13 @@ export async function POST(request: Request, context: Params) {
     return NextResponse.json({ error: "Zahlung ist nicht mehr verfuegbar.", status }, { status: 409 });
   }
 
-  const checkoutCookieUserId = await getCheckoutCookieUserId(parsedToken.data);
+  const checkoutCookieUserId = isNativeCheckout
+    ? null
+    : await getCheckoutCookieUserId(parsedToken.data);
   const currentUser = checkoutCookieUserId ? null : await getCurrentAppUser();
-  const userId = checkoutCookieUserId ?? currentUser?.id ?? null;
+  const userId = isNativeCheckout
+    ? currentUser?.id ?? null
+    : checkoutCookieUserId ?? currentUser?.id ?? null;
 
   if (!userId) {
     return NextResponse.json({ error: "Bitte zuerst anmelden." }, { status: 401 });
