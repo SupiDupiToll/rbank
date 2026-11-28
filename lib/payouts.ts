@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { calculateBalanceCents } from "@/lib/banking";
 import { syncUserBalance } from "@/lib/balance";
 import { invalidateGlobalData, invalidateUserData } from "@/lib/cache";

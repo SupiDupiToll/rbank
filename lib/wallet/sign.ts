@@ -1,15 +1,22 @@
 import { createHash } from "node:crypto";
-import { promises as fs } from "node:fs";
 import forge from "node-forge";
 import { walletConfig } from "@/lib/wallet/config";
 import { buildZip } from "@/lib/wallet/zip";
 
 export function isPassSigningConfigured() {
-  return Boolean(
-    walletConfig.passCertPath &&
-      walletConfig.passCertPassword !== undefined &&
-      walletConfig.wwdrCertPath,
+  const hasCert = Boolean(
+    walletConfig.passCertPem || walletConfig.passCertPath,
   );
+  const hasKey = Boolean(
+    walletConfig.passKeyPem ||
+      walletConfig.passKeyPath ||
+      walletConfig.passCertPath,
+  );
+  const hasWwdr = Boolean(
+    walletConfig.wwdrCertPem || walletConfig.wwdrCertPath,
+  );
+
+  return hasCert && hasKey && hasWwdr;
 }
 
 function createManifest(files: Array<{ name: string; data: Buffer }>) {
@@ -20,7 +27,28 @@ function createManifest(files: Array<{ name: string; data: Buffer }>) {
   return JSON.stringify(hashes);
 }
 
-async function loadPem(path: string) {
+function normalizePem(value: string) {
+  return value.replace(/\\n/g, "\n");
+}
+
+async function loadPem(content: string | undefined, path: string | undefined) {
+  if (content) {
+    return normalizePem(content);
+  }
+
+  if (!path) {
+    throw new Error(
+      "Apple-Wallet-Zertifikat fehlt. Setze die PEM-Inhalte als Umgebungsvariablen.",
+    );
+  }
+
+  if (typeof process === "undefined" || !process.versions?.node) {
+    throw new Error(
+      `Apple Wallet: "${path}" kann in dieser Laufzeit nicht gelesen werden. Setze stattdessen die PEM-Inhalte als Umgebungsvariablen.`,
+    );
+  }
+
+  const { promises: fs } = await import("node:fs");
   return fs.readFile(path, "utf8");
 }
 
@@ -42,14 +70,16 @@ async function signManifest(manifestJson: string) {
       ? walletConfig.passCertPath.replace(/\.crt$/i, ".key")
       : "");
 
-  if (!keyPath) {
-    throw new Error("APPLE_WALLET_PASS_KEY_PATH fehlt.");
+  if (!keyPath && !walletConfig.passKeyPem) {
+    throw new Error(
+      "APPLE_WALLET_PASS_KEY_PATH oder APPLE_WALLET_PASS_KEY_PEM fehlt.",
+    );
   }
 
   const [certPem, keyPem, wwdrPem] = await Promise.all([
-    loadPem(walletConfig.passCertPath!),
-    loadPem(keyPath),
-    loadPem(walletConfig.wwdrCertPath!),
+    loadPem(walletConfig.passCertPem, walletConfig.passCertPath),
+    loadPem(walletConfig.passKeyPem, keyPath),
+    loadPem(walletConfig.wwdrCertPem, walletConfig.wwdrCertPath),
   ]);
 
   const certificate = forge.pki.certificateFromPem(certPem);

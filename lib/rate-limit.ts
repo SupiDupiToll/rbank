@@ -82,13 +82,24 @@ export async function checkRateLimit(policy: RateLimitPolicy, identifier: string
     return checkInMemoryRateLimit(policy, identifier);
   }
 
-  const result = await ratelimiter.limit(identifier);
-  return {
-    success: result.success,
-    limit: result.limit,
-    remaining: result.remaining,
-    reset: result.reset
-  };
+  try {
+    const result = await ratelimiter.limit(identifier);
+    return {
+      success: result.success,
+      limit: result.limit,
+      remaining: result.remaining,
+      reset: result.reset
+    };
+  } catch (error) {
+    // Redis ist nicht erreichbar (DNS, Netzwerk, Timeout). Rate-Limiting darf
+    // dadurch keine Requests blockieren; wir fallen auf den In-Memory-Store
+    // zurück, der pro Worker-Instanz gilt.
+    console.error(
+      "[rate-limit] Upstash nicht erreichbar, nutze In-Memory-Fallback:",
+      error instanceof Error ? error.message : error
+    );
+    return checkInMemoryRateLimit(policy, identifier);
+  }
 }
 
 export function createRateLimitResponse(result: RateLimitResult) {

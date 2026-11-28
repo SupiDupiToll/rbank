@@ -1,10 +1,3 @@
-import type { NextConfig } from "next";
-import withPWAInit from "next-pwa";
-import pwaConfig from "./pwa.config";
-import "./lib/env";
-
-const withPWA = withPWAInit(pwaConfig);
-
 const baseSecurityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -110,10 +103,7 @@ const demosHeaders = [
   { key: "X-Frame-Options", value: "ALLOWALL" },
 ];
 
-const nextConfig: NextConfig = {
-  typedRoutes: true,
-  webpack: (config) => config,
-  turbopack: {},
+const nextConfig = {
   async headers() {
     return [
       {
@@ -132,7 +122,9 @@ const nextConfig: NextConfig = {
         source: "/embed/pay/:path*",
         headers: [
           { key: "Content-Security-Policy", value: embeddedCheckoutCsp },
-          ...baseSecurityHeaders.filter((header) => header.key !== "X-Frame-Options"),
+          ...baseSecurityHeaders.filter(
+            (header) => header.key !== "X-Frame-Options",
+          ),
         ],
       },
       {
@@ -143,4 +135,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+export default nextConfig;

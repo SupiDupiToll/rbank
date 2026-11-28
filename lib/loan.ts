@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { settleOverdraftInterest } from "@/lib/overdraft";
 import { sendLoanReminderEmail } from "@/lib/email";

@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { StackProvider, StackTheme } from "@stackframe/stack";
 import { stackServerApp } from "@/stack/server";
+import { PwaRegister } from "@/components/pwa-register";
 
 const hanken = Hanken_Grotesk({
   subsets: ["latin"],
@@ -122,6 +123,7 @@ export default function RootLayout({
             <main className="relative z-10 min-h-screen">{children}</main>
           </StackTheme>
         </StackProvider>
+        <PwaRegister />
       </body>
     </html>
   );

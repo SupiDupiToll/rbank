@@ -10,7 +10,7 @@ import {
   requireAdmin,
   safeRoute,
 } from "@/lib/api-helpers";
-import { TransactionCurrency, TransactionType } from "@prisma/client";
+import { TransactionCurrency, TransactionType } from "@/lib/generated/prisma/client";
 import { rateLimitPolicies } from "@/lib/rate-limit";
 import {
   amountCentsSchema,

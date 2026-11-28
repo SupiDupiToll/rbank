@@ -1,6 +1,4 @@
-import http2 from "node:http2";
 import { createPrivateKey, createSign, type KeyObject } from "node:crypto";
-import { promises as fs } from "node:fs";
 import { walletConfig } from "@/lib/wallet/config";
 
 let cachedApnsKey: KeyObject | null = null;
@@ -17,6 +15,12 @@ async function getApnsKey() {
       type: "pkcs8",
     });
   } else if (walletConfig.apns.privateKeyPath) {
+    if (typeof process === "undefined" || !process.versions?.node) {
+      throw new Error(
+        `APNs: "${walletConfig.apns.privateKeyPath}" kann in dieser Laufzeit nicht gelesen werden. Setze stattdessen APPLE_APNS_PRIVATE_KEY.`,
+      );
+    }
+    const { promises: fs } = await import("node:fs");
     const pem = await fs.readFile(walletConfig.apns.privateKeyPath, "utf8");
     cachedApnsKey = createPrivateKey(pem);
   } else {
@@ -65,40 +69,39 @@ export async function sendPassPushUpdate(pushToken: string) {
     return false;
   }
 
+  const topic = walletConfig.apns.bundleId;
+  if (!topic) {
+    return false;
+  }
+
   const token = await createApnsJwt();
 
-  return new Promise<boolean>((resolve) => {
-    const client = http2.connect(`https://${apnsHost()}:443`);
-    const request = client.request({
-      [http2.constants.HTTP2_HEADER_PATH]: `/3/device/${pushToken}`,
-      [http2.constants.HTTP2_HEADER_METHOD]: "POST",
-      "apns-topic": walletConfig.apns.bundleId,
-      "apns-push-type": "passkit-update",
-      authorization: `bearer ${token}`,
-    });
+  try {
+    // Workers' fetch negotiates HTTP/2 with the APNs origin automatically.
+    const response = await fetch(
+      `https://${apnsHost()}/3/device/${pushToken}`,
+      {
+        method: "POST",
+        headers: {
+          "apns-topic": topic,
+          "apns-push-type": "passkit-update",
+          authorization: `bearer ${token}`,
+        },
+        body: "{}",
+      },
+    );
 
-    request.on("error", (error) => {
-      client.close();
-      console.error("APNs-Fehler:", error.message);
-      resolve(false);
-    });
+    if (response.ok) {
+      return true;
+    }
 
-    request.on("response", (headers) => {
-      const rawStatus = headers[http2.constants.HTTP2_HEADER_STATUS];
-      const status =
-        typeof rawStatus === "string" ? Number(rawStatus) : 500;
-      request.resume();
-      request.on("end", () => {
-        client.close();
-        if (status === 200) {
-          resolve(true);
-        } else {
-          console.error(`APNs-Antwort unerwartet: Status ${status}`);
-          resolve(false);
-        }
-      });
-    });
-
-    request.end("{}");
-  });
+    console.error(`APNs-Antwort unerwartet: Status ${response.status}`);
+    return false;
+  } catch (error) {
+    console.error(
+      "APNs-Fehler:",
+      error instanceof Error ? error.message : error,
+    );
+    return false;
+  }
 }

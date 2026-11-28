@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { WalletPassStatus, type TransactionCurrency } from "@prisma/client";
+import { WalletPassStatus, type TransactionCurrency } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getBalancesByCurrency } from "@/lib/banking";
 import { maskedCardNumber } from "@/lib/wallet/card-number";

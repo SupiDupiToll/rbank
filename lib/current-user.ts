@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { stackServerApp } from "@/stack/server";
 import { generateCustomerId } from "@/lib/banking";

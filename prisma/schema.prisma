@@ -1,5 +1,15 @@
+// Node.js client for Prisma CLI, seed scripts and local tooling.
 generator client {
   provider = "prisma-client-js"
+}
+
+// Edge/Workers client used by the application at runtime.
+generator edge {
+  provider     = "prisma-client"
+  output       = "../lib/generated/prisma"
+  runtime      = "workerd"
+  engineType   = "client"
+  moduleFormat = "esm"
 }
 
 datasource db {

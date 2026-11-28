@@ -1,0 +1,70 @@
+# ─────────────────────────────────────────────────────────────
+# RBank – lokale Cloudflare-Worker-Secrets
+# Kopiere diese Datei nach `.dev.vars` und fuege deine Werte ein.
+# `.dev.vars` wird von `vite dev` (Workerd) geladen und ist gitignored.
+#
+# In der Produktion werden dieselben Werte als Worker-Secrets gesetzt:
+#   cf workers secrets update --name rbank ...
+# oder gebuendelt beim Deploy:
+#   vinext-cloudflare deploy --secrets-file .dev.vars
+#
+# Hinweis: Mehrzeilige PEM-Inhalte als eine Zeile mit `\n` schreiben,
+# z. B. APPLE_WALLET_PASS_CERT_PEM="-----BEGIN CERTIFICATE-----\n...".
+# ─────────────────────────────────────────────────────────────
+
+# Basis-URL der App (ohne trailing slash)
+APP_URL="http://localhost:3000"
+
+# PostgreSQL-Datenbank (Neon serverless)
+DATABASE_URL="postgresql://user:password@host:5432/db?sslmode=require"
+
+# Stack Auth
+NEXT_PUBLIC_STACK_PROJECT_ID=""
+NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=""
+STACK_SECRET_SERVER_KEY="ssk_..."
+STACK_ADMIN_EMAILS="admin@example.com"
+
+# Upstash Redis fuer Rate-Limiting. Optional: ist der Endpunkt nicht
+# erreichbar, faellt die App automatisch auf einen In-Memory-Limiter zurueck.
+UPSTASH_REDIS_REST_URL=""
+UPSTASH_REDIS_REST_TOKEN=""
+
+# Gemeinsamer Schluessel fuer den Embedded Checkout
+RBANK_EMBED_CHECKOUT_KEY=""
+
+# Erlaubte Eltern-Domains fuer den Embedded Checkout (CSP frame-ancestors).
+# Standard: https://*.sdtoll.de
+#RBANK_EMBED_FRAME_ANCESTORS="https://*.sdtoll.de"
+
+# Karte / Card-Tab
+CARD_WEBHOOK_SECRET=""
+#CARD_IFRAME_URL="https://vvvpdvda1t.zite.so/"
+#CARD_NOTIFY_EMAIL="rui@sdtoll.de"
+
+# ─────────────────────────────────────────────────────────────
+# Apple Wallet / Family Card
+# ─────────────────────────────────────────────────────────────
+
+APPLE_WALLET_LINK_SECRET=""
+APPLE_WALLET_CARD_SECRET=""
+#APPLE_WALLET_PASS_TYPE_IDENTIFIER="pass.com.rbank.familycard"
+#APPLE_WALLET_TEAM_IDENTIFIER=""
+#APPLE_WALLET_ORGANIZATION_NAME="Family Bank"
+#APPLE_WALLET_PASS_DESCRIPTION="Family Bank · Family Card"
+#APPLE_WALLET_LOGO_TEXT="Family Bank"
+#APPLE_WALLET_BUNDLE_ID="com.example.rbank"
+#APPLE_WALLET_FEATURED_ACTIONS="0"
+
+# Signatur-Zertifikate als PEM-Inhalt (auf Workers erforderlich,
+# da kein Dateisystem verfuegbar ist).
+#APPLE_WALLET_PASS_CERT_PASSWORD=""
+#APPLE_WALLET_PASS_CERT_PEM="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
+#APPLE_WALLET_PASS_KEY_PEM="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+#APPLE_WALLET_WWDR_CERT_PEM="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
+
+# APNs Push fuer automatische Pass-Updates.
+#APPLE_APNS_TEAM_ID=""
+#APPLE_APNS_KEY_ID=""
+#APPLE_APNS_PRIVATE_KEY=""
+#APPLE_APNS_BUNDLE_ID="com.example.rbank"
+#APPLE_APNS_ENVIRONMENT="production"

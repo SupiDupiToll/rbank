@@ -1,414 +1,456 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
-  DemoAdminView,
-  DemoCheckoutView,
-  DemoDonationBoxesView,
-  DemoEmbeddedCheckoutView,
-  DemoFestgeldView,
-  DemoLoanApplyView,
-  DemoLoansView,
-  DemoMerchantView,
-  DemoPaymentRequestView,
-  DemoPublicDonationBoxView,
-  DemoTransactionsView,
-  DemoTransferView,
-  DemoDashboardView,
-} from "@/components/demos/demo-views";
+  DemoCard,
+  DemoDonationBoxes,
+  DemoFestgeld,
+  DemoLoanApply,
+  DemoLoans,
+  DemoMerchants,
+  DemoOverview,
+  DemoReceivePayment,
+  DemoSettings,
+  DemoTransactions,
+  DemoTransfer,
+} from "@/components/demos/demo-customer";
+import { DemoAdmin } from "@/components/demos/demo-admin";
+import { DemoCheckout } from "@/components/demos/demo-checkout";
+import {
+  DemoButton,
+  DemoFeedbackProvider,
+  DemoNavProvider,
+  SectionLabel,
+  StatusPill,
+  type DemoCustomerView,
+} from "@/components/demos/demo-ui";
 
-type DemoId =
-  | "dashboard"
-  | "transfer"
-  | "transactions"
-  | "loans"
-  | "loan-apply"
-  | "festgeld"
-  | "merchant"
-  | "donation-boxes"
-  | "donation-box"
-  | "checkout"
-  | "embed-checkout"
-  | "payment-request"
-  | "admin";
-
-type DemoSection = {
-  id: DemoId;
-  label: string;
-};
-
-type DemoGroup = {
-  label: string;
-  items: DemoSection[];
-};
-
-const groups: DemoGroup[] = [
-  {
-    label: "Kundenbereich",
-    items: [
-      { id: "dashboard", label: "Übersicht" },
-      { id: "transfer", label: "Überweisung" },
-      { id: "transactions", label: "Transaktionen" },
-      { id: "loans", label: "Kredite" },
-      { id: "loan-apply", label: "Kredit beantragen" },
-      { id: "festgeld", label: "Festgeld" },
-      { id: "merchant", label: "Händler" },
-      { id: "donation-boxes", label: "Spendenboxen" },
-    ],
-  },
-  {
-    label: "Zahlungen",
-    items: [
-      { id: "checkout", label: "Checkout" },
-      { id: "embed-checkout", label: "Embedded Checkout" },
-      { id: "payment-request", label: "Zahlung anfordern" },
-      { id: "donation-box", label: "Spendenbox (public)" },
-    ],
-  },
-  {
-    label: "Verwaltung",
-    items: [{ id: "admin", label: "Admin" }],
-  },
-];
-
-const viewMeta: Record<DemoId, { title: string; subtitle: string }> = {
-  dashboard: {
-    title: "Kunden-Dashboard",
-    subtitle: "Der Startbildschirm im RBank Online Banking mit Kontostand, Konten und Schnellzugriff.",
-  },
-  transfer: {
-    title: "Überweisung",
-    subtitle: "Geld in EUR oder AirCoin an eine andere Kundennummer senden – mit PIN-Bestätigung.",
-  },
-  transactions: {
-    title: "Transaktionen",
-    subtitle: "Alle Ein- und Ausgänge mit Suchfunktion, Quell-Badges und AirCoin-Saldo.",
-  },
-  loans: {
-    title: "Kredite",
-    subtitle: "Übersicht über eigene Kredite inkl. nächster Rate und Restbetrag.",
-  },
-  "loan-apply": {
-    title: "Kredit beantragen",
-    subtitle: "Kreditprodukt auswählen, Betrag und Laufzeit festlegen – inkl. Ratenvorschau.",
-  },
-  festgeld: {
-    title: "Festgeld",
-    subtitle: "Festgeldkonten mit Zinssatz, Laufzeit und Live-Countdown bis zur Auszahlung.",
-  },
-  merchant: {
-    title: "Händler",
-    subtitle: "Deine zugewiesenen Händler mit Zahlungseingängen und Rückerstattungs-Option.",
-  },
-  "donation-boxes": {
-    title: "Spendenboxen",
-    subtitle: "Eigene Spendenboxen erstellen und alle Boxen im Netzwerk entdecken.",
-  },
-  checkout: {
-    title: "RBank Checkout",
-    subtitle: "Der öffentliche Bezahllink eines Händlers – Betrag prüfen, PIN bestätigen.",
-  },
-  "embed-checkout": {
-    title: "Embedded Checkout",
-    subtitle: "In die Seite des Händlers eingebetteter Checkout mit Nutzerauswahl und PIN.",
-  },
-  "payment-request": {
-    title: "Zahlung anfordern",
-    subtitle: "Per QR-Code geteilter Zahlungslink – Betrag eingeben, PIN bestätigen.",
-  },
-  "donation-box": {
-    title: "Spendenbox (public)",
-    subtitle: "Öffentliche Spendenseite mit Betrag, optionaler Nachricht und RBank-Login.",
-  },
-  admin: {
-    title: "Admin-Panel",
-    subtitle: "Komplette Bank-Verwaltung: Kunden, Buchungen, Festgeld, Kredite, Händler und AirCoin.",
-  },
-};
-
-const viewComponents: Record<DemoId, React.ComponentType> = {
-  dashboard: DemoDashboardView,
-  transfer: DemoTransferView,
-  transactions: DemoTransactionsView,
-  loans: DemoLoansView,
-  "loan-apply": DemoLoanApplyView,
-  festgeld: DemoFestgeldView,
-  merchant: DemoMerchantView,
-  "donation-boxes": DemoDonationBoxesView,
-  checkout: DemoCheckoutView,
-  "embed-checkout": DemoEmbeddedCheckoutView,
-  "payment-request": DemoPaymentRequestView,
-  "donation-box": DemoPublicDonationBoxView,
-  admin: DemoAdminView,
-};
-
-const flattenedItems = groups.flatMap((group) => group.items);
-
-function normalizeView(view: string | undefined): DemoId {
-  if (view && flattenedItems.some((item) => item.id === view)) {
-    return view as DemoId;
-  }
-  return "dashboard";
-}
+type DemoMode = "customer" | "admin" | "checkout";
 
 type DemoShellProps = {
   initialView?: string;
+  initialMode?: string;
   embed?: boolean;
 };
 
-export function DemoShell({ initialView, embed = false }: DemoShellProps) {
-  const router = useRouter();
-  const [activeId, setActiveId] = useState<DemoId>(() => normalizeView(initialView));
-  const ActiveView = viewComponents[activeId];
-  const meta = viewMeta[activeId];
-  const flattened = useMemo(
-    () => groups.flatMap((group) => group.items),
-    [],
+const customerNavigation: {
+  id: DemoCustomerView;
+  label: string;
+  icon: string;
+}[] = [
+  { id: "overview", label: "Übersicht", icon: "home" },
+  { id: "transfer", label: "Überweisung", icon: "swap_horiz" },
+  { id: "receive", label: "Zahlung", icon: "qr_code_scanner" },
+  { id: "transactions", label: "Transaktionen", icon: "receipt_long" },
+  { id: "loans", label: "Kredite", icon: "request_quote" },
+  { id: "festgeld", label: "Festgeld", icon: "savings" },
+  { id: "card", label: "Karte", icon: "credit_card" },
+  { id: "merchants", label: "Händler", icon: "storefront" },
+  { id: "donations", label: "Spendenboxen", icon: "volunteer_activism" },
+  { id: "settings", label: "Einstellungen", icon: "settings" },
+];
+
+const viewMeta: Record<
+  Exclude<DemoCustomerView, "overview">,
+  { title: string; subtitle: string }
+> = {
+  transfer: {
+    title: "Überweisung",
+    subtitle:
+      "Geld an eine andere Person senden – vom Betrag bis zur PIN. Am Ende wird nichts ausgeführt.",
+  },
+  receive: {
+    title: "Zahlung anfordern",
+    subtitle:
+      "Dein persönlicher RBank-Code für Zahlungen von anderen Kunden.",
+  },
+  transactions: {
+    title: "Transaktionen",
+    subtitle: "Alle Ein- und Ausgänge durchsuchen und filtern.",
+  },
+  loans: {
+    title: "Kredite",
+    subtitle: "Laufende Kredite, Raten und offene Anträge im Überblick.",
+  },
+  "loan-apply": {
+    title: "Kredit beantragen",
+    subtitle:
+      "Produkt, Betrag und Laufzeit wählen – inklusive Ratenvorschau.",
+  },
+  festgeld: {
+    title: "Festgeld",
+    subtitle: "Anlagen mit fester Laufzeit, Zinssatz und Fortschritt.",
+  },
+  card: {
+    title: "Karte",
+    subtitle: "Die Kartenverwaltung ist in dieser Demo bewusst deaktiviert.",
+  },
+  merchants: {
+    title: "Händler",
+    subtitle: "Zahlungseingänge deiner Händlerkonten – schreibgeschützt.",
+  },
+  donations: {
+    title: "Spendenboxen",
+    subtitle: "Eigene Sammlungen und alle Spendenboxen im Netzwerk.",
+  },
+  settings: {
+    title: "Einstellungen",
+    subtitle: "Profil, PIN und Sicherheit – alles nur Demo-Daten.",
+  },
+};
+
+function normalizeView(view: string | undefined): DemoCustomerView {
+  const match = customerNavigation.find((entry) => entry.id === view);
+  return match?.id ?? "overview";
+}
+
+function normalizeMode(mode: string | undefined): DemoMode {
+  return mode === "admin" || mode === "checkout" ? mode : "customer";
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+export function DemoShell({
+  initialView,
+  initialMode,
+  embed = false,
+}: DemoShellProps) {
+  const [view, setView] = useState<DemoCustomerView>(() =>
+    normalizeView(initialView),
   );
-  const activeIndex = flattened.findIndex((item) => item.id === activeId);
+  const [mode, setMode] = useState<DemoMode>(() => normalizeMode(initialMode));
 
-  function selectView(id: DemoId) {
-    setActiveId(id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    const params = new URLSearchParams();
-    params.set("view", id);
-    if (embed) {
-      params.set("embed", "1");
+  useEffect(() => {
+    if (embed) return;
+
+    function onPopState() {
+      const next = readLocation();
+      setView(next.view);
+      setMode(next.mode);
     }
-    router.replace(`/demos?${params.toString()}`, { scroll: false });
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [embed]);
+
+  function pushUrl(nextView: DemoCustomerView, nextMode: DemoMode) {
+    if (embed || typeof window === "undefined") return;
+
+    const params = new URLSearchParams();
+
+    if (nextMode === "customer") {
+      if (nextView !== "overview") params.set("view", nextView);
+    } else {
+      params.set("mode", nextMode);
+    }
+
+    if (embed) params.set("embed", "1");
+
+    const query = params.toString();
+    window.history.pushState({}, "", `/demos${query ? `?${query}` : ""}`);
   }
 
-  function goNext() {
-    const next = flattened[(activeIndex + 1) % flattened.length];
-    selectView(next.id);
+  function navigate(nextView: DemoCustomerView) {
+    if (mode === "customer" && view === nextView) {
+      scrollToTop();
+      return;
+    }
+
+    setView(nextView);
+    setMode("customer");
+    pushUrl(nextView, "customer");
+    scrollToTop();
   }
 
-  function goPrev() {
-    const next = flattened[(activeIndex - 1 + flattened.length) % flattened.length];
-    selectView(next.id);
+  function openMode(nextMode: Exclude<DemoMode, "customer">) {
+    if (mode === nextMode) {
+      scrollToTop();
+      return;
+    }
+
+    setMode(nextMode);
+    pushUrl(view, nextMode);
+    scrollToTop();
+  }
+
+  function isActive(entryId: DemoCustomerView) {
+    if (entryId === "loans") {
+      return view === "loans" || view === "loan-apply";
+    }
+
+    return view === entryId;
   }
 
   if (embed) {
     return (
-<div className="min-h-screen bg-surface text-on-surface">
-        <div className="relative">
-          <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-            <ActiveView />
+      <DemoFeedbackProvider>
+        <DemoNavProvider onNavigate={setView}>
+          <div className="min-h-screen bg-background p-4 text-on-background">
+            <div className="mx-auto max-w-4xl">{renderCustomerView(view)}</div>
           </div>
-          <span className="pointer-events-none fixed bottom-3 right-3 z-50 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-surface/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-primary backdrop-blur-xl">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary-container" />
-            RBank Demo
-          </span>
-        </div>
-      </div>
+        </DemoNavProvider>
+      </DemoFeedbackProvider>
     );
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface">
-        <DemoTopBar activeId={activeId} onSelect={selectView} />
-
-        <main className="mx-auto w-full max-w-7xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
-          <header className="mx-auto mb-8 flex max-w-5xl flex-wrap items-end justify-between gap-6">
-            <div>
-              <div className="glass-card mesh-gradient inline-flex items-center gap-2 rounded-full px-4 py-1.5">
-                <span className="material-symbols-outlined text-sm text-primary">visibility</span>
-                <span className="font-label-sm text-label-sm text-primary">RBank · Demo</span>
-              </div>
-              <h1 className="font-display-lg-mobile text-display-lg-mobile mt-4 text-on-surface sm:text-5xl">
-                {meta.title}
-              </h1>
-              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-on-surface-variant">
-                {meta.subtitle}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <span className="glass-card inline-flex items-center gap-2 rounded-full px-3 py-1">
-                  <span className="h-2 w-2 rounded-full bg-primary" />
-                  <span className="font-label-sm text-label-sm text-on-surface">Demo-Ansicht</span>
-                </span>
-                <span className="inline-flex items-center rounded-full border border-white/10 bg-surface-container px-3 py-1">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant">
-                    Nur Vorschau
+    <DemoFeedbackProvider>
+      <div className="min-h-screen bg-background text-on-background">
+        <header className="sticky top-0 z-40 border-b border-white/40 bg-background/85 backdrop-blur-xl">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-3 py-3">
+              <button
+                type="button"
+                onClick={() => navigate("overview")}
+                className="flex shrink-0 items-center gap-2.5 text-left"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container text-white shadow-lg shadow-primary-container/20">
+                  <span className="material-symbols-outlined text-lg">
+                    account_balance
                   </span>
                 </span>
-              </div>
-            </div>
-
-            <div className="flex w-full items-center justify-between gap-4 lg:w-auto lg:flex-col lg:items-end">
-              <p className="hidden text-[11px] font-bold uppercase tracking-[0.28em] text-on-surface-variant/70 lg:block">
-                Ansichten durchblättern
-              </p>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  className="group glass-card inline-flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.97]"
-                  aria-label="Vorherige Ansicht"
-                >
-                  <span className="material-symbols-outlined text-lg transition-transform group-hover:-translate-x-0.5">arrow_back</span>
-                  <span className="hidden sm:inline">Zurück</span>
-                </button>
-                <span className="glass-card inline-flex h-14 min-w-[4.5rem] items-center justify-center rounded-full px-3 font-label-sm text-label-sm text-primary">
-                  {activeIndex + 1}
-                  <span className="mx-1 text-on-surface-variant/70">/</span>
-                  <span className="text-on-surface-variant">{flattened.length}</span>
+                <span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-headline-md text-headline-md leading-none tracking-tight text-primary">
+                      RBank
+                    </span>
+                    <span className="rounded-full bg-primary-container/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary">
+                      Demo
+                    </span>
+                  </span>
+                  <span className="font-label-sm text-label-sm mt-1 block text-on-surface-variant">
+                    Online Banking zum Ausprobieren
+                  </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="group glass-card inline-flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.97]"
-                  aria-label="Nächste Ansicht"
+              </button>
+
+              <div className="ml-auto flex items-center gap-2">
+                <span className="hidden items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 xl:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Keine echten Buchungen
+                </span>
+
+                <DemoButton
+                  size="sm"
+                  variant={mode === "admin" ? "primary" : "outline"}
+                  icon="admin_panel_settings"
+                  onClick={() => openMode("admin")}
+                  aria-label="Admin-Demo öffnen"
                 >
-                  <span className="hidden sm:inline">Weiter</span>
-                  <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-0.5">arrow_forward</span>
-                </button>
+                  <span className="hidden sm:inline">Admin-Demo</span>
+                  <span className="sm:hidden">Admin</span>
+                </DemoButton>
+
+                <DemoButton
+                  size="sm"
+                  variant={mode === "checkout" ? "primary" : "outline"}
+                  icon="point_of_sale"
+                  onClick={() => openMode("checkout")}
+                  aria-label="Checkout-Demo öffnen"
+                >
+                  <span className="hidden sm:inline">Checkout-Demo</span>
+                  <span className="sm:hidden">Checkout</span>
+                </DemoButton>
               </div>
             </div>
-          </header>
 
-          <div className="mx-auto max-w-5xl">
-            <ActiveView />
-          </div>
+            {mode === "customer" ? (
+              <nav className="hide-scrollbar hidden gap-1 overflow-x-auto pb-2 md:flex">
+                {customerNavigation.map((entry) => {
+                  const active = isActive(entry.id);
 
-          <div className="mx-auto mt-10 flex max-w-5xl items-center justify-between gap-4 border-t border-white/10 pt-8">
-            <PrevNextButton direction="prev" activeId={activeId} onSelect={selectView} />
-            <div className="text-center">
-              <p className="font-label-sm text-label-sm text-on-surface-variant/70">
-                Ansicht durchblättern
-              </p>
-              <p className="mt-1 text-sm font-semibold text-on-surface">
-                {activeIndex + 1} / {flattened.length} · {meta.title}
-              </p>
-            </div>
-            <PrevNextButton direction="next" activeId={activeId} onSelect={selectView} />
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => navigate(entry.id)}
+                      className={cn(
+                        "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
+                        active
+                          ? "bg-primary-container/15 text-primary"
+                          : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                      )}
+                    >
+                      <span
+                        className="material-symbols-outlined text-[18px]"
+                        style={{
+                          fontVariationSettings: `'FILL' ${active ? 1 : 0}`,
+                        }}
+                      >
+                        {entry.icon}
+                      </span>
+                      {entry.label}
+                      {entry.id === "card" ? (
+                        <span className="material-symbols-outlined text-[14px] text-on-surface-variant/60">
+                          lock
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/30 pb-2 pt-2">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-lg text-primary">
+                    {mode === "admin" ? "admin_panel_settings" : "point_of_sale"}
+                  </span>
+                  <span className="text-sm font-semibold text-on-surface">
+                    {mode === "admin" ? "Admin-Demo" : "Checkout-Demo"}
+                  </span>
+                  <StatusPill tone="amber">Nur Vorschau</StatusPill>
+                </div>
+                <DemoButton
+                  size="sm"
+                  variant="ghost"
+                  icon="arrow_back"
+                  onClick={() => navigate("overview")}
+                >
+                  Zum Kundenbereich
+                </DemoButton>
+              </div>
+            )}
           </div>
+        </header>
+
+        <main
+          id="demo-top"
+          className={cn(
+            "mx-auto w-full px-4 pt-6 sm:px-6 lg:px-8",
+            mode === "customer"
+              ? "max-w-6xl pb-28 md:pb-12"
+              : mode === "admin"
+                ? "max-w-7xl pb-16"
+                : "max-w-6xl pb-16",
+          )}
+        >
+          {mode === "customer" ? (
+            <DemoNavProvider onNavigate={navigate}>
+              {view !== "overview" ? <ViewIntro view={view} /> : null}
+              {renderCustomerView(view)}
+            </DemoNavProvider>
+          ) : mode === "admin" ? (
+            <DemoAdmin />
+          ) : (
+            <DemoCheckout />
+          )}
+
+          <footer className="mt-10 border-t border-white/40 pt-5 text-center text-[11px] text-on-surface-variant/60">
+            RBank Demo · Beispieldaten · Keine echten Buchungen · Keine
+            Verbindung zu einem echten Konto
+          </footer>
         </main>
-    </div>
-  );
-}
 
-function PrevNextButton({
-  direction,
-  activeId,
-  onSelect,
-}: {
-  direction: "prev" | "next";
-  activeId: DemoId;
-  onSelect: (id: DemoId) => void;
-}) {
-  const flattened = groups.flatMap((group) => group.items);
-  const activeIndex = flattened.findIndex((item) => item.id === activeId);
-  const isPrev = direction === "prev";
-  const target = flattened[
-    (activeIndex + (isPrev ? -1 : 1) + flattened.length) % flattened.length
-  ];
+        {mode === "customer" ? (
+          <nav
+            className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/40 bg-surface/85 shadow-[0_-10px_30px_rgba(30,58,95,0.10)] backdrop-blur-xl md:hidden"
+            style={{
+              paddingBottom: "calc(env(safe-area-inset-bottom) + 0.5rem)",
+            }}
+          >
+            <div className="hide-scrollbar mx-auto flex w-full max-w-md items-stretch gap-1 overflow-x-auto px-2 pt-2">
+              {customerNavigation.map((entry) => {
+                const active = isActive(entry.id);
 
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        onSelect(target.id);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }}
-      className={cn(
-        "group glass-card inline-flex max-w-[45%] items-center gap-3 rounded-full px-4 py-3 text-left transition-all hover:border-primary/40 hover:bg-surface-container",
-      )}
-      aria-label={isPrev ? "Vorherige Ansicht" : "Nächste Ansicht"}
-    >
-      <span
-        className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform",
-          isPrev
-            ? "bg-primary-container text-white shadow-lg shadow-primary-container/40 group-hover:-translate-x-0.5"
-            : "bg-primary-container text-white shadow-lg shadow-primary-container/40 group-hover:translate-x-0.5",
-        )}
-      >
-        <span className="material-symbols-outlined text-lg">arrow_back</span>
-      </span>
-      <span className="min-w-0">
-        <span className="font-label-sm text-label-sm block text-on-surface-variant/70">
-          {isPrev ? "Zurück" : "Weiter"}
-        </span>
-        <span className="block truncate text-sm font-bold text-on-surface">
-          {target.label}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-function DemoTopBar({
-  activeId,
-  onSelect,
-}: {
-  activeId: DemoId;
-  onSelect: (id: DemoId) => void;
-}) {
-  return (
-<div className="sticky top-0 z-40 border-b border-white/10 bg-surface/90 backdrop-blur-xl">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6 py-4">
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container shadow-lg shadow-primary-container/40">
-              <span className="material-symbols-outlined text-lg text-white">account_balance</span>
-            </div>
-            <div>
-              <p className="font-label-sm text-label-sm text-primary">RBANK</p>
-              <p className="text-sm font-bold text-on-surface">Demo</p>
-            </div>
-          </div>
-
-          <nav className="hidden items-center gap-2 overflow-x-auto lg:flex">
-            {groups.map((group) => (
-              <div key={group.label} className="flex items-center gap-2">
-                <span className="font-label-sm text-label-sm px-1 text-on-surface-variant/60">{group.label}</span>
-                {group.items.map((item) => (
+                return (
                   <button
-                    key={item.id}
+                    key={entry.id}
                     type="button"
-                    onClick={() => {
-                      onSelect(item.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    onClick={() => navigate(entry.id)}
                     className={cn(
-                      "whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-                      activeId === item.id
-                        ? "bg-primary-container text-white"
-                        : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                      "relative flex shrink-0 flex-col items-center justify-center gap-1 rounded-2xl px-3 pb-2 pt-2 transition-all active:scale-90",
+                      active
+                        ? "text-primary"
+                        : "text-on-surface-variant hover:text-primary/80",
                     )}
                   >
-                    {item.label}
+                    <span
+                      className="material-symbols-outlined text-[22px]"
+                      style={{
+                        fontVariationSettings: `'FILL' ${active ? 1 : 0}`,
+                      }}
+                    >
+                      {entry.icon}
+                    </span>
+                    <span className="font-label-sm text-label-sm max-w-[72px] truncate">
+                      {entry.label}
+                    </span>
+                    {active ? (
+                      <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-secondary-container shadow-[0_0_8px_#5ed8ff]" />
+                    ) : null}
                   </button>
-                ))}
-              </div>
-            ))}
+                );
+              })}
+            </div>
           </nav>
-
-          <span className="glass-card ml-auto hidden rounded-full px-3 py-1 lg:inline-block">
-            <span className="font-label-sm text-label-sm text-primary">Preview</span>
-          </span>
-        </div>
-
-        <nav className="flex gap-2 overflow-x-auto pb-3 lg:hidden">
-          {flattenedItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelect(item.id)}
-              className={cn(
-                "whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-                activeId === item.id
-                  ? "bg-primary-container text-white"
-                  : "bg-surface-container text-on-surface-variant hover:text-on-surface",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        ) : null}
       </div>
+    </DemoFeedbackProvider>
+  );
+}
+
+function ViewIntro({ view }: { view: Exclude<DemoCustomerView, "overview"> }) {
+  const meta = viewMeta[view];
+
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <SectionLabel>Kundenbereich</SectionLabel>
+        <h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-on-surface sm:text-4xl">
+          {meta.title}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-on-surface-variant">
+          {meta.subtitle}
+        </p>
+      </div>
+      <StatusPill tone="sky" className="px-3 py-1.5">
+        <span className="material-symbols-outlined text-sm">visibility</span>
+        Demo-Ansicht
+      </StatusPill>
     </div>
   );
+}
+
+function renderCustomerView(view: DemoCustomerView) {
+  switch (view) {
+    case "transfer":
+      return <DemoTransfer />;
+    case "receive":
+      return <DemoReceivePayment />;
+    case "transactions":
+      return <DemoTransactions />;
+    case "loans":
+      return <DemoLoans />;
+    case "loan-apply":
+      return <DemoLoanApply />;
+    case "festgeld":
+      return <DemoFestgeld />;
+    case "card":
+      return <DemoCard />;
+    case "merchants":
+      return <DemoMerchants />;
+    case "donations":
+      return <DemoDonationBoxes />;
+    case "settings":
+      return <DemoSettings />;
+    default:
+      return <DemoOverview />;
+  }
+}
+
+function readLocation(): { view: DemoCustomerView; mode: DemoMode } {
+  const params = new URLSearchParams(window.location.search);
+  const mode = normalizeMode(params.get("mode") ?? undefined);
+
+  if (mode !== "customer") {
+    return { view: "overview", mode };
+  }
+
+  return {
+    view: normalizeView(params.get("view") ?? undefined),
+    mode: "customer",
+  };
 }
