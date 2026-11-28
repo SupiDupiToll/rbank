@@ -28,41 +28,15 @@ export default defineConfig({
       ),
       STACK_ADMIN_EMAILS: bindings.text("admin-rui@sdtoll.de"),
 
-      // Geheime Runtime-Konfiguration. Die Werte werden lokal aus `.dev.vars`
-      // geladen und in der Produktion über `cf workers secrets update`
-      // bzw. `vinext-cloudflare deploy --secrets-file` gesetzt.
+      // Pflicht-Secrets der App. Diese müssen vor dem Deploy gesetzt sein.
       DATABASE_URL: bindings.secret(),
       STACK_SECRET_SERVER_KEY: bindings.secret(),
-      UPSTASH_REDIS_REST_URL: bindings.secret(),
-      UPSTASH_REDIS_REST_TOKEN: bindings.secret(),
-      RBANK_EMBED_CHECKOUT_KEY: bindings.secret(),
-      RBANK_EMBED_FRAME_ANCESTORS: bindings.secret(),
-      CARD_WEBHOOK_SECRET: bindings.secret(),
-      CARD_IFRAME_URL: bindings.secret(),
-      CARD_NOTIFY_EMAIL: bindings.secret(),
 
-      // Apple Wallet / APNs
-      APPLE_WALLET_LINK_SECRET: bindings.secret(),
-      APPLE_WALLET_CARD_SECRET: bindings.secret(),
-      APPLE_WALLET_PASS_TYPE_IDENTIFIER: bindings.secret(),
-      APPLE_WALLET_TEAM_IDENTIFIER: bindings.secret(),
-      APPLE_WALLET_ORGANIZATION_NAME: bindings.secret(),
-      APPLE_WALLET_PASS_DESCRIPTION: bindings.secret(),
-      APPLE_WALLET_PASS_CERT_PATH: bindings.secret(),
-      APPLE_WALLET_PASS_KEY_PATH: bindings.secret(),
-      APPLE_WALLET_WWDR_CERT_PATH: bindings.secret(),
-      APPLE_WALLET_LOGO_TEXT: bindings.secret(),
-      APPLE_WALLET_BUNDLE_ID: bindings.secret(),
-      APPLE_WALLET_FEATURED_ACTIONS: bindings.secret(),
-      APPLE_WALLET_PASS_CERT_PASSWORD: bindings.secret(),
-      APPLE_WALLET_PASS_CERT_PEM: bindings.secret(),
-      APPLE_WALLET_PASS_KEY_PEM: bindings.secret(),
-      APPLE_WALLET_WWDR_CERT_PEM: bindings.secret(),
-      APPLE_APNS_TEAM_ID: bindings.secret(),
-      APPLE_APNS_KEY_ID: bindings.secret(),
-      APPLE_APNS_PRIVATE_KEY: bindings.secret(),
-      APPLE_APNS_BUNDLE_ID: bindings.secret(),
-      APPLE_APNS_ENVIRONMENT: bindings.secret(),
+      // Alle weiteren Werte (Upstash, Card, Embedded Checkout, Apple Wallet /
+      // APNs) sind optional und werden im Code über `process.env` gelesen.
+      // Sie dürfen als Worker-Secrets gesetzt werden, sind aber nicht
+      // deploy-relevant – deshalb hier bewusst nicht als Pflicht-Secrets
+      // deklariert.
     },
   }),
 });
