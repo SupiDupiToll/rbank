@@ -1,4 +1,4 @@
-import { Prisma, type FestgeldAccount } from "@prisma/client";
+import { Prisma, type FestgeldAccount } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { settleOverdraftInterest } from "@/lib/overdraft";
 

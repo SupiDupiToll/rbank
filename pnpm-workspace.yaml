@@ -1,18 +1,24 @@
 packages:
   - "."
 
+# Do not auto-install peer dependencies (for example Stack Auth's `next` peer).
+# Next.js itself is replaced by vinext in this project.
+autoInstallPeers: false
+
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   esbuild: true
   prisma: true
-  sharp: true
+  # sharp ships prebuilt binaries; its install script is not needed here.
+  sharp: false
   unrs-resolver: true
+  workerd: true
 
 onlyBuiltDependencies:
   - "@prisma/client"
   - "@prisma/engines"
   - esbuild
   - prisma
-  - sharp
   - unrs-resolver
+  - workerd

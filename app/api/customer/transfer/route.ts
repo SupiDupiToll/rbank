@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { Prisma, TransactionCurrency } from "@prisma/client";
+import { Prisma, TransactionCurrency } from "@/lib/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {

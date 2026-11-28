@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { TransactionCurrency } from "@prisma/client";
+import { TransactionCurrency } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export function calculateBalanceCents(

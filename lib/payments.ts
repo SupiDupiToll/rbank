@@ -8,7 +8,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { compare, hash } from "bcryptjs";
-import { PaymentSessionStatus, Prisma } from "@prisma/client";
+import { PaymentSessionStatus, Prisma } from "@/lib/generated/prisma/client";
 import { cookies } from "next/headers";
 import { appOrigin, env } from "@/lib/env";
 import { formatEuroFromCents } from "@/lib/money";

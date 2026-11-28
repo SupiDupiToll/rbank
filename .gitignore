@@ -2,6 +2,14 @@
 .env.*
 !.env.example
 
+# Cloudflare local secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Prisma client generated for the Workers runtime
+lib/generated/
+
 .next
 out
 dist
@@ -20,3 +28,6 @@ tsconfig.tsbuildinfo
 .codex
 .env.example
 .qwen
+.vinext/
+.cloudflare/
+.wrangler

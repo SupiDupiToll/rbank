@@ -1,7 +1,5 @@
 /// <reference lib="webworker" />
 
-declare const self: ServiceWorkerGlobalScope;
-
 const OFFLINE_URL = "/offline.html";
 const CACHE_NAME = "rbank-offline-v1";
 
@@ -19,7 +17,7 @@ const ASSETS_TO_CACHE = [
 ];
 
 // Install: pre-cache offline page and splash screens
-self.addEventListener("install", (event: ExtendableEvent) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -33,7 +31,7 @@ self.addEventListener("install", (event: ExtendableEvent) => {
 });
 
 // Activate: clean up old caches, claim clients, enable navigation preload
-self.addEventListener("activate", (event: ExtendableEvent) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       // Delete old caches
@@ -54,7 +52,7 @@ self.addEventListener("activate", (event: ExtendableEvent) => {
 });
 
 // Fetch: intercept navigation requests, serve offline page on failure
-self.addEventListener("fetch", (event: FetchEvent) => {
+self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
 
   event.respondWith(

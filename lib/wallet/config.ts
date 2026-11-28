@@ -70,6 +70,10 @@ export const walletConfig = {
   passKeyPath: process.env.APPLE_WALLET_PASS_KEY_PATH,
   passCertPassword: process.env.APPLE_WALLET_PASS_CERT_PASSWORD,
   wwdrCertPath: process.env.APPLE_WALLET_WWDR_CERT_PATH,
+  // PEM contents for environments without a filesystem (e.g. Cloudflare Workers).
+  passCertPem: process.env.APPLE_WALLET_PASS_CERT_PEM,
+  passKeyPem: process.env.APPLE_WALLET_PASS_KEY_PEM,
+  wwdrCertPem: process.env.APPLE_WALLET_WWDR_CERT_PEM,
   featuredActionsEnabled:
     process.env.APPLE_WALLET_FEATURED_ACTIONS === "1" ||
     process.env.APPLE_WALLET_FEATURED_ACTIONS === "true",
