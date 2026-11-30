@@ -1,4 +1,5 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
+import { publicConfig } from "./lib/public-config.ts";
 
 export default defineConfig({
   worker: defineWorker({
@@ -22,9 +23,9 @@ export default defineConfig({
       // Remote-Konfiguration als normale (nicht geheime) Variablen und sind
       // bewusst öffentlich.
       APP_URL: bindings.text("https://rbank.sdtoll.de"),
-      NEXT_PUBLIC_STACK_PROJECT_ID: bindings.text("3a1c526e-48e0-4758-badc-35a27c33ac80"),
+      NEXT_PUBLIC_STACK_PROJECT_ID: bindings.text(publicConfig.stackProjectId),
       NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: bindings.text(
-        "pck_3qy9d6d95w8s0ymnk6bk7f5ert4rcp1w18tw28pf92dhg",
+        publicConfig.stackPublishableClientKey,
       ),
       STACK_ADMIN_EMAILS: bindings.text("admin-rui@sdtoll.de"),
 

@@ -11,6 +11,7 @@ import {
   safeRoute,
 } from "@/lib/api-helpers";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
+import { runInBackground } from "@/lib/background";
 import { verifyPin } from "@/lib/pin";
 import { prisma } from "@/lib/prisma";
 import { rateLimitPolicies } from "@/lib/rate-limit";
@@ -165,8 +166,14 @@ export async function POST(request: Request) {
       );
     }
 
-    void refreshWalletPassForUser(payerUserId);
-    void refreshWalletPassForUser(recipientUserId);
+    runInBackground(
+      `wallet-pass ${payerUserId}`,
+      refreshWalletPassForUser(payerUserId),
+    );
+    runInBackground(
+      `wallet-pass ${recipientUserId}`,
+      refreshWalletPassForUser(recipientUserId),
+    );
 
     return NextResponse.json(
       {

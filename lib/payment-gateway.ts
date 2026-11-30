@@ -1,5 +1,6 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { runInBackground } from "@/lib/background";
 import { calculateBalanceCents } from "@/lib/banking";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import {
@@ -410,7 +411,7 @@ export async function completeCheckoutPayment(token: string, userId: string) {
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 
-  void sendMerchantWebhook(token);
+  runInBackground("merchant-webhook", sendMerchantWebhook(token));
   await clearCheckoutCookie(token);
 
   const affectedUserIds = [
@@ -419,7 +420,10 @@ export async function completeCheckoutPayment(token: string, userId: string) {
     result.session.merchant.user?.id ?? null,
   ].filter((id): id is string => Boolean(id));
   for (const affectedUserId of new Set(affectedUserIds)) {
-    void refreshWalletPassForUser(affectedUserId);
+    runInBackground(
+      `wallet-pass ${affectedUserId}`,
+      refreshWalletPassForUser(affectedUserId),
+    );
     invalidateUserData(affectedUserId);
   }
   invalidatePayData(token);

@@ -1,6 +1,7 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { calculateBalanceCents } from "@/lib/banking";
 import { syncUserBalance } from "@/lib/balance";
+import { runInBackground } from "@/lib/background";
 import { invalidateGlobalData, invalidateUserData } from "@/lib/cache";
 import { prisma } from "@/lib/prisma";
 import { refreshWalletPassForUser } from "@/lib/wallet/service";
@@ -209,8 +210,14 @@ export async function createPayout(input: PayoutCreateInput) {
 export async function applyPayoutSideEffects(payout: PayoutWithRelations) {
   await syncUserBalance(payout.payerUserId);
   await syncUserBalance(payout.recipientUserId);
-  void refreshWalletPassForUser(payout.payerUserId);
-  void refreshWalletPassForUser(payout.recipientUserId);
+  runInBackground(
+    `wallet-pass ${payout.payerUserId}`,
+    refreshWalletPassForUser(payout.payerUserId),
+  );
+  runInBackground(
+    `wallet-pass ${payout.recipientUserId}`,
+    refreshWalletPassForUser(payout.recipientUserId),
+  );
   invalidateUserData(payout.payerUserId);
   invalidateUserData(payout.recipientUserId);
   invalidateGlobalData();
