@@ -1,7 +1,11 @@
 import { StackServerApp } from "@stackframe/stack";
-import "@/lib/env";
+import { env } from "@/lib/env";
+import { publicEnv } from "@/lib/public-env";
 
 export const stackServerApp = new StackServerApp({
+  projectId: publicEnv.NEXT_PUBLIC_STACK_PROJECT_ID,
+  publishableClientKey: publicEnv.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY,
+  secretServerKey: env.STACK_SECRET_SERVER_KEY,
   tokenStore: "nextjs-cookie",
   urls: {
     home: "/",

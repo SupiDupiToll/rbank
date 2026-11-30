@@ -1,3 +1,11 @@
+const cloudflareInsightsScript = "https://static.cloudflareinsights.com";
+const cloudflareInsightsConnect = "https://cloudflareinsights.com";
+const stripeScript = "https://js.stripe.com https://*.js.stripe.com";
+const stripeFrames =
+  "https://js.stripe.com https://hooks.stripe.com https://*.js.stripe.com";
+const stripeConnect =
+  "https://api.stripe.com https://*.stripe.com https://m.stripe.network";
+
 const baseSecurityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -18,12 +26,12 @@ const appCsp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "img-src 'self' data: https:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: ${cloudflareInsightsScript} ${stripeScript}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "manifest-src 'self'",
-  "connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com",
-  "frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com https://vvvpdvda1t.zite.so",
+  `connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com ${cloudflareInsightsConnect} ${stripeConnect}`,
+  `frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com https://vvvpdvda1t.zite.so ${stripeFrames}`,
   "worker-src 'self' blob:",
 ].join("; ");
 
@@ -33,12 +41,12 @@ const authHandlerCsp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "img-src 'self' data: https:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${cloudflareInsightsScript} ${stripeScript}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "manifest-src 'self'",
-  "connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com",
-  "frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com",
+  `connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com ${cloudflareInsightsConnect} ${stripeConnect}`,
+  `frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com ${stripeFrames}`,
 ].join("; ");
 
 const checkoutCsp = [
@@ -47,10 +55,10 @@ const checkoutCsp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "img-src 'self' data:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: ${cloudflareInsightsScript}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${cloudflareInsightsConnect}`,
   "worker-src 'self' blob:",
 ].join("; ");
 
@@ -60,10 +68,10 @@ const embeddedCheckoutCsp = [
   "form-action 'self'",
   `frame-ancestors ${process.env.RBANK_EMBED_FRAME_ANCESTORS ?? "https://*.sdtoll.de"}`,
   "img-src 'self' data:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: ${cloudflareInsightsScript}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${cloudflareInsightsConnect}`,
   "worker-src 'self' blob:",
 ].join("; ");
 
@@ -73,12 +81,12 @@ const demosCsp = [
   "form-action 'self'",
   "frame-ancestors *",
   "img-src 'self' data: https:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: ${cloudflareInsightsScript} ${stripeScript}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "manifest-src 'self'",
-  "connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com",
-  "frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com",
+  `connect-src 'self' https://api.stack-auth.com https://*.stack-auth.com https://*.built-with-stack-auth.com wss://api.stack-auth.com wss://*.stack-auth.com ${cloudflareInsightsConnect} ${stripeConnect}`,
+  `frame-src 'self' https://*.stack-auth.com https://*.built-with-stack-auth.com ${stripeFrames}`,
   "worker-src 'self' blob:",
 ].join("; ");
 

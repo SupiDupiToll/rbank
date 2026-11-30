@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma, TransactionCurrency } from "@/lib/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { runInBackground } from "@/lib/background";
 import {
   enforceCsrf,
   enforceRateLimit,
@@ -162,8 +163,11 @@ export async function POST(request: Request) {
       );
     }
 
-    void refreshWalletPassForUser(user.id);
-    void refreshWalletPassForUser(transferResult.incomingTransaction.userId);
+    runInBackground(`wallet-pass ${user.id}`, refreshWalletPassForUser(user.id));
+    runInBackground(
+      `wallet-pass ${transferResult.incomingTransaction.userId}`,
+      refreshWalletPassForUser(transferResult.incomingTransaction.userId),
+    );
     invalidateUserData(user.id);
     invalidateUserData(transferResult.incomingTransaction.userId);
     invalidateGlobalData();
