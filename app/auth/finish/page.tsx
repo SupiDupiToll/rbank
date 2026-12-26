@@ -13,7 +13,7 @@ export default async function AuthFinishPage() {
     redirect("/handler/sign-in");
   }
 
-  if (user.role === "ADMIN") {
+  if (user.role === "ADMIN" && requestedRedirect !== "/auth/ios") {
     redirect("/admin");
   }
 

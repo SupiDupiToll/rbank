@@ -1,0 +1,233 @@
+name: iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - freebuff/0b59a91d8b1ee68733d1faf1
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-unsigned-ipa.yml"
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          swift --version
+
+      - name: Build app without code signing
+        run: |
+          set -o pipefail
+          xcodebuild -quiet \
+            -project ios/RBank.xcodeproj \
+            -scheme RBank \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            build 2>&1 | tee ios-build.log
+
+      - name: Publish build errors
+        if: failure()
+        run: |
+          LOG="ios-build.log"
+          if [ ! -f "$LOG" ]; then
+            echo "No build log found."
+            exit 0
+          fi
+          ERRORS=$(grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true)
+          {
+            echo "## Build errors"
+            echo '```'
+            echo "$ERRORS"
+            echo '```'
+            echo "## Last 60 lines"
+            echo '```'
+            tail -n 60 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "== Errors =="
+          echo "$ERRORS"
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then
+              echo "::error title=iOS build error::${line//$'\r'/}"
+            fi
+          done <<< "$ERRORS"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios-build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/RBank.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::RBank.app was not produced at $APP_PATH"
+            exit 1
+          fi
+
+          echo "== Binary =="
+          lipo -info "$APP_PATH/RBank"
+          file "$APP_PATH/RBank"
+
+          echo "== Info.plist check =="
+          plutil -lint "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$APP_PATH/Info.plist"
+
+          echo "== Signing status =="
+          codesign -dv "$APP_PATH" 2>&1 || echo "App is unsigned (expected)"
+
+          rm -rf Payload RBank-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/RBank.app
+          zip -qry RBank-unsigned.ipa Payload
+          rm -rf Payload
+
+          echo "== IPA check =="
+          ls -lh RBank-unsigned.ipa
+          unzip -tq RBank-unsigned.ipa
+          unzip -Z1 RBank-unsigned.ipa | grep -qx 'Payload/RBank.app/Info.plist'
+          unzip -Z1 RBank-unsigned.ipa | grep -qx 'Payload/RBank.app/RBank'
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RBank-unsigned-ipa
+          path: RBank-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Generate AltStore source
+        run: |
+          set -euo pipefail
+          APP_PLIST="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/RBank.app/Info.plist"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PLIST")
+          MIN_OS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP_PLIST")
+          SIZE=$(stat -f%z RBank-unsigned.ipa)
+          RELEASE_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          ICON_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/RBank-Icon.png"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/RBank.ipa"
+          cp "ios/RBank/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" RBank-Icon.png
+
+          VERSION="$VERSION" BUILD="$BUILD" MIN_OS="$MIN_OS" SIZE="$SIZE" \
+            RELEASE_DATE="$RELEASE_DATE" ICON_URL="$ICON_URL" DOWNLOAD_URL="$DOWNLOAD_URL" \
+            python3 - <<'PY'
+          import json
+          import os
+
+          version = os.environ["VERSION"]
+          build = os.environ["BUILD"]
+          icon_url = os.environ["ICON_URL"]
+          download_url = os.environ["DOWNLOAD_URL"]
+          release_date = os.environ["RELEASE_DATE"]
+          min_os = os.environ["MIN_OS"]
+          size = int(os.environ["SIZE"])
+          commit = os.environ.get("GITHUB_SHA", "")[:7]
+
+          source = {
+              "name": "RBank iOS Builds",
+              "subtitle": "Aktuelle unsignierte iOS-Builds der RBank-App",
+              "description": "Automatisch erzeugte unsignierte Builds aus GitHub Actions. Zum Installieren mit AltStore oder SideStore neu signieren.",
+              "iconURL": icon_url,
+              "tintColor": "#154D7A",
+              "nsfw": False,
+              "featuredApps": ["de.sdtoll.rbank"],
+              "apps": [
+                  {
+                      "name": "RBank",
+                      "bundleIdentifier": "de.sdtoll.rbank",
+                      "developerName": "SupiDupiToll",
+                      "subtitle": "Online Banking",
+                      "localizedDescription": "Native iOS-App für das RBank-Kundenkonto. Unsigned Build aus GitHub Actions; Passkeys benötigen ein eigenes signiertes Profil mit Associated Domains.",
+                      "iconURL": icon_url,
+                      "tintColor": "#154D7A",
+                      "category": "utilities",
+                      "versions": [
+                          {
+                              "version": version,
+                              "buildVersion": build,
+                              "date": release_date,
+                              "localizedDescription": f"Build {build} aus Commit {commit}.",
+                              "downloadURL": download_url,
+                              "size": size,
+                              "minOSVersion": min_os,
+                          }
+                      ],
+                      "appPermissions": {
+                          "entitlements": [],
+                          "privacy": {
+                              "NSCameraUsageDescription": "RBank nutzt die Kamera, um RBank-Zahlungscodes zu scannen."
+                          },
+                      },
+                  }
+              ],
+              "news": [],
+          }
+
+          with open("altstore-source.json", "w", encoding="utf-8") as handle:
+              json.dump(source, handle, ensure_ascii=False, indent=2)
+              handle.write("\n")
+          PY
+
+          python3 -m json.tool altstore-source.json >/dev/null
+          cat altstore-source.json
+
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp RBank-unsigned.ipa RBank.ipa
+          SOURCE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/altstore-source.json"
+          NOTES=$(printf '%s\n' \
+            "Unsigned iOS build from commit ${GITHUB_SHA:0:7} (run ${GITHUB_RUN_NUMBER})." \
+            "" \
+            "The IPA is unsigned. Sign it with AltStore, SideStore or Xcode before installing." \
+            "Passkeys need a signed build with the Associated Domains capability." \
+            "" \
+            "AltStore/SideStore source: ${SOURCE_URL}")
+
+          if gh release view ios-latest >/dev/null 2>&1; then
+            gh release upload ios-latest RBank.ipa altstore-source.json RBank-Icon.png --clobber
+            gh release edit ios-latest --title "RBank iOS (latest build)" --notes "$NOTES"
+          else
+            gh release create ios-latest RBank.ipa altstore-source.json RBank-Icon.png \
+              --title "RBank iOS (latest build)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+
+          {
+            echo "## AltStore / SideStore"
+            echo "Source: ${SOURCE_URL}"
+            echo "IPA: https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/RBank.ipa"
+          } >> "$GITHUB_STEP_SUMMARY"
