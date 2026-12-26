@@ -88,7 +88,6 @@
 		C011318A32286B219B4B1F2F /* WalletModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletModels.swift; sourceTree = "<group>"; };
 		ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankLogicTests.swift; sourceTree = "<group>"; };
 		060A5F441229FF8B770EA3CC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C1A2B3C4D5E6F708192A3B4C /* RBank.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RBank.entitlements; sourceTree = "<group>"; };
 		84337AD8D27FCD69AF2C4FC2 /* RBank.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RBank.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DFDED23FA58339F9273F6C84 /* RBankTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RBankTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -271,7 +270,6 @@
 			children = (
 				6E085B5F61374BC821DD1174 /* App */,
 				060A5F441229FF8B770EA3CC /* Assets.xcassets */,
-				C1A2B3C4D5E6F708192A3B4C /* RBank.entitlements */,
 				4ECF02938047B391FDC8EB59 /* Core */,
 				86BE76529AA271A3A17C54C9 /* DesignSystem */,
 				C70D0454A0DA26348E5F612F /* Features */,
@@ -356,11 +354,6 @@
 				TargetAttributes = {
 					E3435DDA2687639586BF0B70 = {
 						CreatedOnToolsVersion = 15.4;
-						SystemCapabilities = {
-							com.apple.AssociatedDomains = {
-								enabled = 1;
-							};
-						};
 					};
 					A700229C3AC2DAE057FE5B27 = {
 						CreatedOnToolsVersion = 15.4;
@@ -586,7 +579,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = RBank/RBank.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -618,7 +610,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = RBank/RBank.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
