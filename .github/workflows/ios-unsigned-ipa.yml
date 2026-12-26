@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Show toolchain versions
         run: |
@@ -46,7 +46,37 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/ios-build.log"
+
+      - name: Publish build errors
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/ios-build.log"
+          if [ ! -f "$LOG" ]; then
+            echo "No build log found."
+            exit 0
+          fi
+          {
+            echo "## Build errors"
+            echo '```'
+            grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true
+            echo '```'
+            echo "## Last 80 lines"
+            echo '```'
+            tail -n 80 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "== Errors =="
+          grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ${{ runner.temp }}/ios-build.log
+          if-no-files-found: warning
+          retention-days: 14
 
       - name: Package unsigned IPA
         run: |
