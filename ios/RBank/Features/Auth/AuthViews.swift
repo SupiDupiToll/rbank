@@ -27,77 +27,45 @@ struct LoginView: View {
     @State private var showWebLogin = false
 
     var body: some View {
-        ZStack {
-            RBankGradients.navy.ignoresSafeArea()
-            RBankGradients.navyGlow.ignoresSafeArea()
+        VStack(spacing: 0) {
+            Spacer(minLength: 32)
 
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 14) {
-                    RBankMark(size: 56)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("RBank")
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(.white)
-                        Text("Online Banking")
-                            .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.62))
-                    }
-                }
-
-                Text("Banking, das dir gehört.")
+            VStack(spacing: 14) {
+                RBankMark(size: 80)
+                Text("RBank")
                     .font(.system(.largeTitle, design: .default, weight: .bold))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 44)
+                    .foregroundStyle(Color.rbankLabel)
+                Text("Online Banking")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.rbankSecondaryLabel)
+            }
 
-                Text("Zahlungen, die ankommen. Dein Girokonto, Festgeld, AirCoin und deine Karte an einem Ort.")
-                    .font(.body)
-                    .foregroundStyle(.white.opacity(0.78))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
+            Spacer(minLength: 32)
 
-                HStack(spacing: 20) {
-                    loginFact(icon: "arrow.left.arrow.right", text: "Sofort überweisen")
-                    loginFact(icon: "qrcode.viewfinder", text: "QR-Code zahlen")
-                    loginFact(icon: "lock.shield", text: "PIN-geschützt")
-                }
-                .padding(.top, 28)
-
-                Spacer(minLength: 40)
-
+            VStack(spacing: 14) {
                 if let notice = appModel.loginNotice {
                     MessageBanner(text: notice, tone: .negative)
-                        .padding(.bottom, 14)
                 }
 
                 Button {
                     showWebLogin = true
                 } label: {
-                    Label("Anmelden", systemImage: "lock.fill")
+                    Label("Anmelden", systemImage: "person.crop.circle.fill")
                 }
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Color.rbankNavy)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.rbankCyan)
-                )
+                .rbankPrimaryButton()
 
-                Text("Du meldest dich in der geschützten RBank-Anmeldung an. RBank fragt niemals per Telefon, E-Mail oder SMS nach deiner PIN oder deinem Passwort.")
+                Text("Mit Passkey, E-Mail oder Passwort. RBank fragt nie nach deiner PIN.")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.rbankSecondaryLabel)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 16)
-
-                Text("Server: rbank.sdtoll.de")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.42))
-                    .padding(.top, 8)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 56)
-            .padding(.bottom, 28)
         }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 20)
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.rbankGroupedBackground.ignoresSafeArea())
         .fullScreenCover(isPresented: $showWebLogin) {
             WebLoginView(
                 onFinished: {
@@ -116,19 +84,6 @@ struct LoginView: View {
                 }
             )
         }
-    }
-
-    private func loginFact(icon: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.rbankCyan)
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.7))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

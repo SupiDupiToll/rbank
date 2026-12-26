@@ -7,7 +7,7 @@ Native SwiftUI-App für den Kundenbereich von RBank. Sie bildet die Kundenfunkti
 - Xcode 15 oder neuer
 - iOS 17.0 oder neuer (iPhone und iPad)
 - Ein erreichbares RBank-Backend mit den unten genannten Erweiterungen
-- Für einen Geräte-Build: ein eigenes Development Team in Xcode (Signing & Capabilities)
+- Für einen Geräte-Build: ein eigenes Development Team in Xcode (Signing & Capabilities) mit dem Capability **Associated Domains**
 
 ## Start
 
@@ -20,7 +20,7 @@ Kein Xcode auf dem Build-Rechner? Das Projekt wurde in dieser Umgebung nicht mit
 
 ## Funktionen
 
-- **Anmeldung:** Die Stack-Auth-Anmeldung läuft in einem `WKWebView` auf `/login?redirect=/dashboard`. Danach werden die Sitzungscookies in den `CookieStore` übernommen und für `URLSession`-Aufrufe als `Cookie`-Header verwendet. Die Cookies liegen im Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+- **Anmeldung:** Die Stack-Auth-Anmeldung läuft in einem `WKWebView` auf `/login?redirect=/dashboard`. Passkey, E-Mail und Passwort werden dort angeboten. Danach werden die Sitzungscookies in den `CookieStore` übernommen und für `URLSession`-Aufrufe als `Cookie`-Header verwendet. Die Cookies liegen im Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 - **Zahlungs-PIN:** Nach der ersten Anmeldung ohne PIN führt die App durch das Einrichten einer 4- bis 6-stelligen PIN. Die PIN wird nie gespeichert.
 - **Übersicht:** Gesamtvermögen (Girokonto + Festgeld − offene Kredite), Kontostände, AirCoin, letzte Aktivitäten und Schnellaktionen.
 - **Überweisen:** Fünf Schritte mit Betrag/Währung (EUR oder AirCoin), Empfängersuche bzw. Auflösen nach Kundennummer/E-Mail, optionaler Notiz, Prüfung und PIN. Die Empfängersuche ist entprellt.
@@ -73,6 +73,7 @@ ios/
 
 ## Hinweise
 
+- **Passkey:** `WKWebView` erlaubt WebAuthn nur für eine verknüpfte Domain. Die App hat dafür das Entitlement `webcredentials:rbank.sdtoll.de` (`RBank/RBank.entitlements`). Auf dem Server muss `APPLE_WALLET_TEAM_IDENTIFIER` (oder `APPLE_TEAM_ID`) auf die Apple-Team-ID gesetzt sein; `GET /.well-known/apple-app-site-association` liefert daraus `webcredentials.apps` mit `de.sdtoll.rbank`. Das Backend muss nach Änderungen neu deployt werden, und das Signing-Profil auf dem Gerät muss Associated Domains enthalten (kein kostenloses Personal Team).
 - **Apple Wallet:** `POST /api/wallet/apple/create` liefert `.pkpass`-Bytes. Ist der Pass auf dem Server nicht signiert (`X-Pass-Unsigned: 1`), zeigt die App einen Hinweis. Signierte Pässe benötigen die Wallet-Konfiguration auf dem Server. Das Hinzufügen eines Passes funktioniert ohne zusätzliches Entitlement, sofern der Pass gültig signiert ist.
 - **Karte beantragen:** Der externe Kartenprozess läuft in `SFSafariViewController`. Nach dem Schließen und beim Zurückkehren in die App (Scene wird aktiv) lädt die Kartenansicht den Status neu.
 - **Kontoeinstellungen:** E-Mail, Passwort und Anmeldemethoden werden über die Web-Kontoeinstellungen verwaltet; die App öffnet sie in einer Safari-Ansicht.
