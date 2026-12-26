@@ -116,7 +116,10 @@ extension RBankAPI {
 
     func loan(id: String) async throws -> Loan {
         let response: LoanResponse = try await send("/api/customer/loans/\(id.rbankURLComponent)")
-        return response.loan
+        guard let loan = response.loan else {
+            throw APIError.invalidResponse
+        }
+        return loan
     }
 
     func loanProducts() async throws -> [LoanProduct] {
