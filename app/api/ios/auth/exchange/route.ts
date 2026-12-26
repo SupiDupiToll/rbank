@@ -24,7 +24,10 @@ export async function POST(request: Request) {
       return jsonError("Der Anmeldecode ist ungueltig oder abgelaufen.", 401);
     }
 
-    const response = NextResponse.json({ success: true });
+    const response = NextResponse.json({
+      success: true,
+      cookies: handoff.cookies,
+    });
     response.headers.set("Cache-Control", "no-store");
 
     for (const cookie of handoff.cookies) {

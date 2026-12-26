@@ -2,7 +2,7 @@ import Foundation
 
 actor RBankAPI {
     let baseURL: URL
-    private let cookies: CookieStore
+    let cookies: CookieStore
     private let session: URLSession
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
@@ -60,7 +60,7 @@ actor RBankAPI {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("RBank-iOS/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("RBank-iOS/1.1", forHTTPHeaderField: "User-Agent")
 
         if let body {
             do {

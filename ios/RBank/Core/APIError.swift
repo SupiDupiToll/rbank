@@ -38,6 +38,11 @@ enum APIError: LocalizedError {
         return false
     }
 
+    var isNetwork: Bool {
+        if case .network = self { return true }
+        return false
+    }
+
     var remainingAttempts: Int? {
         if case let .server(_, _, remainingAttempts, _) = self { return remainingAttempts }
         return nil

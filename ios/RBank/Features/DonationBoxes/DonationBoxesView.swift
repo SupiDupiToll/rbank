@@ -3,7 +3,6 @@ import UIKit
 
 struct DonationBoxesView: View {
     @Environment(AppModel.self) private var appModel
-    @Environment(\.openURL) private var openURL
 
     @State private var boxes: [DonationBox] = []
     @State private var isLoading = true
@@ -17,6 +16,7 @@ struct DonationBoxesView: View {
     @State private var showRenameAlert = false
     @State private var deleteCandidate: DonationBox?
     @State private var isWorking = false
+    @State private var selectedBox: DonationBox?
 
     private var ownBoxes: [DonationBox] {
         boxes.filter { $0.ownerCustomerId == appModel.user.customerId }
@@ -68,6 +68,10 @@ struct DonationBoxesView: View {
             if boxes.isEmpty, loadError == nil {
                 await loadBoxes()
             }
+        }
+        .sheet(item: $selectedBox) { box in
+            DonationBoxDetailView(box: box)
+                .environment(appModel)
         }
         .alert("Spendenbox umbenennen", isPresented: $showRenameAlert) {
             TextField("Name", text: $renameText)
@@ -244,7 +248,7 @@ struct DonationBoxesView: View {
     @ViewBuilder
     private func ownActionButtons(_ box: DonationBox) -> some View {
         compactButton(title: "Öffnen", icon: "arrow.up.right.square", tint: .rbankAccent) {
-            if let url = box.url { openURL(url) }
+            selectedBox = box
         }
         compactButton(title: "Link kopieren", icon: "doc.on.doc", tint: .rbankAccent) {
             copy(box)
@@ -271,7 +275,7 @@ struct DonationBoxesView: View {
     @ViewBuilder
     private func networkActionButtons(_ box: DonationBox) -> some View {
         compactButton(title: "Öffnen", icon: "arrow.up.right.square", tint: .rbankAccent) {
-            if let url = box.url { openURL(url) }
+            selectedBox = box
         }
         compactButton(title: "Link kopieren", icon: "doc.on.doc", tint: .rbankAccent) {
             copy(box)
@@ -380,6 +384,297 @@ struct DonationBoxesView: View {
         } catch {
             if await appModel.handleSessionExpiry(error) { return }
             errorMessage = error.rbankMessage
+        }
+    }
+}
+
+// MARK: - Spendenbox-Detail
+
+private struct DonationBoxDetailView: View {
+    let box: DonationBox
+
+    @Environment(AppModel.self) private var appModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var amountText = ""
+    @State private var note = ""
+    @State private var pin = ""
+    @State private var message: String?
+    @State private var remainingAttempts: Int?
+    @State private var isSubmitting = false
+    @State private var didSucceed = false
+    @State private var paidCents: Int?
+    @State private var linkCopied = false
+
+    private var amountCents: Int? { Money.parseCents(amountText) }
+    private var amountError: String? {
+        guard let cents = amountCents else {
+            return amountText.trimmingCharacters(in: .whitespaces).isEmpty ? nil : "Bitte einen gültigen Betrag eingeben."
+        }
+        guard cents > 0 else { return "Bitte einen gültigen Betrag eingeben." }
+        guard cents <= 100_000_000 else { return "Der Betrag ist zu hoch." }
+        guard cents <= appModel.user.balanceCents else { return "Der verfügbare Kontostand reicht nicht aus." }
+        return nil
+    }
+    private var isOwnBox: Bool { box.ownerCustomerId == appModel.user.customerId }
+    private var displayMessage: String? {
+        guard let message else { return nil }
+        if let remainingAttempts {
+            return "\(message) Noch \(remainingAttempts) Versuche."
+        }
+        return message
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.rbankGroupedBackground.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if didSucceed {
+                            successContent
+                        } else {
+                            header
+                            linkCard
+                            if isOwnBox {
+                                ownHint
+                            } else {
+                                donationForm
+                            }
+                        }
+                    }
+                    .padding(20)
+                    .padding(.bottom, 24)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+            .navigationTitle(box.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(didSucceed ? "Fertig" : "Schließen") {
+                        dismiss()
+                    }
+                    .disabled(isSubmitting)
+                }
+            }
+            .rbankKeyboardDone()
+        }
+        .interactiveDismissDisabled(isSubmitting)
+        .sensoryFeedback(.success, trigger: didSucceed)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(box.name)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Color.rbankLabel)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("von \(box.ownerName) · #\(box.ownerCustomerId)")
+                .font(.subheadline)
+                .foregroundStyle(Color.rbankSecondaryLabel)
+            Text("Erstellt am \(RBankFormat.date(box.createdAt))")
+                .font(.caption)
+                .foregroundStyle(Color.rbankSecondaryLabel)
+        }
+    }
+
+    private var linkCard: some View {
+        SurfaceCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Link zur Spendenbox")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.rbankLabel)
+                Text(box.link)
+                    .font(.footnote)
+                    .foregroundStyle(Color.rbankAccent)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 10) {
+                    Button {
+                        UIPasteboard.general.string = box.link
+                        linkCopied = true
+                        Task {
+                            try? await Task.sleep(nanoseconds: 2_000_000_000)
+                            linkCopied = false
+                        }
+                    } label: {
+                        Label(linkCopied ? "Kopiert" : "Link kopieren", systemImage: linkCopied ? "checkmark" : "doc.on.doc")
+                    }
+                    .rbankSecondaryButton()
+
+                    ShareLink(
+                        item: box.link,
+                        subject: Text("RBank Spendenbox"),
+                        message: Text("Spende für \(box.name) über meine RBank-Spendenbox.")
+                    ) {
+                        Label("Teilen", systemImage: "square.and.arrow.up")
+                    }
+                    .rbankSecondaryButton()
+                }
+            }
+        }
+    }
+
+    private var ownHint: some View {
+        SurfaceCard(padding: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Deine Spendenbox")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.rbankLabel)
+                Text("Teile den Link, damit andere RBank-Kunden für deine Box spenden können. Eigene Spenden sind nicht möglich.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.rbankSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var donationForm: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SurfaceCard(padding: 18) {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Betrag")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.rbankLabel)
+                        AmountField(title: "Spendenbetrag in Euro", currencyLabel: "€", text: $amountText)
+                            .onChange(of: amountText) { _, _ in
+                                message = nil
+                                remainingAttempts = nil
+                            }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Nachricht (optional)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.rbankLabel)
+                        TextField("z. B. Viel Erfolg!", text: $note)
+                            .foregroundStyle(Color.rbankLabel)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 52)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.rbankFill)
+                            )
+                            .onChange(of: note) { _, newValue in
+                                let limited = RBankValidators.limitedText(newValue, limit: 120)
+                                if limited != newValue { note = limited }
+                            }
+                            .accessibilityLabel("Nachricht")
+                    }
+
+                    InfoRow(label: "Verfügbar", value: Money.euro(max(0, appModel.user.balanceCents)))
+
+                    if let amountError {
+                        MessageBanner(text: amountError, tone: .warning)
+                    }
+                }
+            }
+
+            SurfaceCard(padding: 18) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Mit PIN bestätigen")
+                        .font(.headline)
+                        .foregroundStyle(Color.rbankLabel)
+                    Text("Gib deine 4- bis 6-stellige Zahlungs-PIN ein.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.rbankSecondaryLabel)
+                    PinField(title: "PIN eingeben", pin: $pin)
+                        .onChange(of: pin) { _, _ in
+                            message = nil
+                            remainingAttempts = nil
+                        }
+                    if let displayMessage {
+                        MessageBanner(text: displayMessage, tone: .negative)
+                    }
+                }
+            }
+
+            Button {
+                Task { await donate() }
+            } label: {
+                if isSubmitting {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                            .tint(Color.rbankOnAccent)
+                        Text("Spende wird geprüft…")
+                    }
+                } else {
+                    Text("Jetzt spenden")
+                }
+            }
+            .rbankPrimaryButton()
+            .disabled(
+                isSubmitting
+                    || !RBankValidators.isPIN(pin)
+                    || amountError != nil
+                    || (amountCents ?? 0) <= 0
+            )
+        }
+    }
+
+    private var successContent: some View {
+        VStack(spacing: 20) {
+            IconBadge(systemName: "checkmark.circle.fill", tint: .rbankPositive, size: 72)
+
+            VStack(spacing: 8) {
+                Text("Spende erfolgreich")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Color.rbankLabel)
+                Text("\(Money.euro(paidCents ?? 0)) wurde an \(box.name) gespendet.")
+                    .font(.body)
+                    .foregroundStyle(Color.rbankSecondaryLabel)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button("Fertig") {
+                dismiss()
+            }
+            .rbankPrimaryButton()
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 32)
+    }
+
+    private func donate() async {
+        guard RBankValidators.isPIN(pin) else {
+            message = "Bitte die 4- bis 6-stellige PIN eingeben."
+            return
+        }
+        if let amountError {
+            message = amountError
+            return
+        }
+        guard let cents = amountCents, cents > 0 else {
+            message = "Bitte einen gültigen Betrag eingeben."
+            return
+        }
+
+        isSubmitting = true
+        message = nil
+        remainingAttempts = nil
+        defer { isSubmitting = false }
+
+        do {
+            let token = try await appModel.api.startDonationBoxCheckout(
+                slug: box.slug,
+                amountCents: cents,
+                description: note.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+            )
+            _ = try await appModel.api.confirmCheckout(token: token, pin: pin)
+            pin = ""
+            paidCents = cents
+            didSucceed = true
+            await appModel.refreshProfile()
+            appModel.dataDidChange()
+        } catch {
+            if await appModel.handleSessionExpiry(error) { return }
+            message = error.rbankMessage
+            remainingAttempts = error.rbankRemainingAttempts
         }
     }
 }
