@@ -7,7 +7,7 @@ struct MoreView: View {
 
     private var user: UserProfile { appModel.user }
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
     }
 
     var body: some View {
@@ -47,15 +47,6 @@ struct MoreView: View {
                             }
                             menuDivider
                             MoreNavigationRow(
-                                icon: "wallet.pass.fill",
-                                tone: .accent,
-                                title: "Family Card",
-                                subtitle: "Apple Wallet und Live-Guthaben"
-                            ) {
-                                FamilyCardView()
-                            }
-                            menuDivider
-                            MoreNavigationRow(
                                 icon: "storefront",
                                 tone: .positive,
                                 title: "Händler",
@@ -82,15 +73,6 @@ struct MoreView: View {
                     RBankSectionTitle(title: "Service")
                     SurfaceCard(padding: 0) {
                         VStack(spacing: 0) {
-                            MoreNavigationRow(
-                                icon: "questionmark.circle.fill",
-                                tone: .accent,
-                                title: "Support",
-                                subtitle: "Kontakt und Sicherheitshinweise"
-                            ) {
-                                SupportView()
-                            }
-                            menuDivider
                             MoreNavigationRow(
                                 icon: "gearshape.fill",
                                 tone: .neutral,
@@ -400,117 +382,6 @@ struct SettingsView: View {
             if await appModel.handleSessionExpiry(error) { return }
             donationEnabled = previousValue
             donationError = error.rbankMessage
-        }
-    }
-}
-
-// MARK: - Support
-
-struct SupportView: View {
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Wir helfen dir")
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(Color.rbankLabel)
-                    Text("Bei Fragen zu deinem Konto, Festgeld, Krediten, der Family Card und AirCoin.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.rbankSecondaryLabel)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                channelCard(
-                    icon: "envelope.fill",
-                    title: "E-Mail",
-                    value: AppConfig.supportEmail,
-                    description: "Antwort innerhalb von 24 Stunden an Werktagen.",
-                    actionTitle: "E-Mail schreiben",
-                    actionIcon: "paperplane.fill"
-                ) {
-                    openEmail()
-                }
-
-                channelCard(
-                    icon: "phone.fill",
-                    title: "Telefon",
-                    value: AppConfig.supportPhoneDisplay,
-                    description: "Montag bis Freitag, 9:00–18:00 Uhr.",
-                    actionTitle: "Anrufen",
-                    actionIcon: "phone.fill"
-                ) {
-                    openURL(AppConfig.supportPhoneURL)
-                }
-
-                SurfaceCard(padding: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Sicherheit", systemImage: "lock.shield.fill")
-                            .font(.headline)
-                            .foregroundStyle(Color.rbankAccent)
-                        Text("RBank fragt niemals per Telefon, E-Mail oder SMS nach deiner PIN oder deinem Passwort. Gib Zugangsdaten ausschließlich in der RBank-App oder im Online-Banking ein.")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.rbankSecondaryLabel)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                Text("Der Chat ist derzeit nur im Online-Banking verfügbar.")
-                    .font(.footnote)
-                    .foregroundStyle(Color.rbankSecondaryLabel)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 36)
-        }
-        .background(Color.rbankGroupedBackground)
-        .navigationTitle("Support")
-        .navigationBarTitleDisplayMode(.large)
-    }
-
-    private func channelCard(
-        icon: String,
-        title: String,
-        value: String,
-        description: String,
-        actionTitle: String,
-        actionIcon: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        SurfaceCard(padding: 18) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    IconBadge(systemName: icon, size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Color.rbankSecondaryLabel)
-                        Text(value)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Color.rbankLabel)
-                            .textSelection(.enabled)
-                    }
-                }
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.rbankSecondaryLabel)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(action: action) {
-                    Label(actionTitle, systemImage: actionIcon)
-                }
-                .rbankSecondaryButton()
-            }
-        }
-    }
-
-    private func openEmail() {
-        var components = URLComponents()
-        components.scheme = "mailto"
-        components.path = AppConfig.supportEmail
-        components.queryItems = [URLQueryItem(name: "subject", value: "Support-Anfrage RBank")]
-        if let url = components.url {
-            openURL(url)
         }
     }
 }

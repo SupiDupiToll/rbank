@@ -63,8 +63,8 @@ final class AppModel {
     /// Profil geladen. Die Cookies landen über `Set-Cookie` im `CookieStore`.
     func completeBrowserLogin(code: String) async {
         do {
-            try await api.exchangeIosLogin(code: code)
-            let profile = try await api.me()
+            try await exchangeIosLoginWithRetry(code: code)
+            let profile = try await loadProfileWithRetry()
             self.profile = profile
             loginNotice = nil
             phase = profile.hasPaymentPin ? .signedIn : .pinSetup
@@ -75,6 +75,29 @@ final class AppModel {
             } else {
                 loginNotice = "Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut."
             }
+        }
+    }
+
+    /// Ein kurzer Netzwerkfehler direkt nach der Browser-Anmeldung soll nicht
+    /// zu einem erneuten Login zwingen. Der Einmalcode bleibt auf dem Server
+    /// 180 Sekunden gültig und kann deshalb gefahrlos wiederholt werden.
+    private func exchangeIosLoginWithRetry(code: String) async throws {
+        do {
+            try await api.exchangeIosLogin(code: code)
+        } catch {
+            guard (error as? APIError)?.isNetwork == true else { throw error }
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            try await api.exchangeIosLogin(code: code)
+        }
+    }
+
+    private func loadProfileWithRetry() async throws -> UserProfile {
+        do {
+            return try await api.me()
+        } catch {
+            guard (error as? APIError)?.isNetwork == true else { throw error }
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            return try await api.me()
         }
     }
 

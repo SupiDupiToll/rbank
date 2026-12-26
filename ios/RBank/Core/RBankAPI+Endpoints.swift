@@ -9,7 +9,14 @@ extension RBankAPI {
 
     /// Tauscht den Einmalcode aus der Browser-Anmeldung gegen die Sitzungscookies.
     func exchangeIosLogin(code: String) async throws {
-        try await sendVoid("/api/ios/auth/exchange", body: ["code": code])
+        let response: IosAuthExchangeResponse = try await send(
+            "/api/ios/auth/exchange",
+            method: "POST",
+            body: ["code": code]
+        )
+        if let items = response.cookies, !items.isEmpty {
+            await cookies.adoptCookies(items)
+        }
     }
 
     func setupPin(pin: String, confirmationPin: String) async throws {
@@ -245,28 +252,32 @@ extension RBankAPI {
         )
     }
 
-    // MARK: - Apple Wallet
-
-    func walletStatus() async throws -> WalletStatusResponse {
-        try await send("/api/wallet/apple/status")
-    }
-
-    func createWalletPass() async throws -> WalletPassCreation {
-        let (data, response) = try await raw("/api/wallet/apple/create", method: "POST")
-        let unsigned = response.value(forHTTPHeaderField: "X-Pass-Unsigned") == "1"
-        return WalletPassCreation(data: data, unsigned: unsigned)
-    }
-
-    func updateWalletPass() async throws -> WalletUpdateResponse {
-        try await send("/api/wallet/apple/update", method: "POST")
-    }
-
-    func revokeWalletPass() async throws {
-        try await sendVoid("/api/wallet/apple/revoke", method: "POST")
+    /// Startet eine Spende für eine Spendenbox. Der anschließend mit PIN
+    /// bestätigte Checkout läuft vollständig in der App.
+    func startDonationBoxCheckout(slug: String, amountCents: Int, description: String?) async throws -> String {
+        var body: [String: Any] = ["amount": amountCents]
+        if let description = description?.nonEmpty {
+            body["description"] = String(description.prefix(120))
+        }
+        let response: DonationBoxCheckoutResponse = try await send(
+            "/api/donation-boxes/\(slug.rbankURLComponent)/checkout",
+            method: "POST",
+            body: body
+        )
+        return response.token
     }
 }
 
 // MARK: - Interne Antworttypen
+
+private struct IosAuthExchangeResponse: Decodable {
+    let success: Bool?
+    let cookies: [HandoffCookie]?
+}
+
+private struct DonationBoxCheckoutResponse: Decodable {
+    let token: String
+}
 
 private struct ToggleResponse: Decodable {
     let enabled: Bool

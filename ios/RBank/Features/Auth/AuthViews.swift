@@ -27,6 +27,7 @@ struct LoginView: View {
     @Environment(AppModel.self) private var appModel
     @State private var loginSession: BrowserLoginSession?
     @State private var isLoggingIn = false
+    @State private var didRetryLogin = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +51,7 @@ struct LoginView: View {
                 }
 
                 Button {
+                    didRetryLogin = false
                     startLogin()
                 } label: {
                     Label("Anmelden", systemImage: "person.crop.circle.fill")
@@ -96,9 +98,21 @@ struct LoginView: View {
             onCancel: {
                 finishLogin()
             },
-            onFailure: { message in
-                appModel.loginNotice = message
-                finishLogin()
+            onFailure: { message, retryable in
+                if retryable, !didRetryLogin {
+                    // Der Systembrowser braucht beim ersten Start manchmal einen
+                    // zweiten Versuch. Einmal automatisch wiederholen, statt
+                    // einen Fehler anzuzeigen.
+                    didRetryLogin = true
+                    finishLogin()
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        startLogin()
+                    }
+                } else {
+                    appModel.loginNotice = message
+                    finishLogin()
+                }
             }
         )
     }
@@ -143,7 +157,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
         onCode: @escaping (String) -> Void,
         onAdmin: @escaping () -> Void,
         onCancel: @escaping () -> Void,
-        onFailure: @escaping (String) -> Void
+        onFailure: @escaping (_ message: String, _ retryable: Bool) -> Void
     ) {
         var components = URLComponents(
             url: AppConfig.baseURL.appendingPathComponent("login"),
@@ -151,7 +165,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
         )
         components?.queryItems = [URLQueryItem(name: "redirect", value: "/auth/ios")]
         guard let url = components?.url else {
-            onFailure("Die Anmeldeseite konnte nicht geöffnet werden.")
+            onFailure("Die Anmeldeseite konnte nicht geöffnet werden.", false)
             return
         }
 
@@ -163,7 +177,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
                     if let authError = error as? ASWebAuthenticationSessionError, authError.code == .canceledLogin {
                         onCancel()
                     } else {
-                        onFailure("Die Anmeldung konnte nicht geöffnet werden. Prüfe deine Internetverbindung.")
+                        onFailure("Die Anmeldung konnte nicht geöffnet werden. Prüfe deine Internetverbindung.", true)
                     }
                     return
                 }
@@ -172,7 +186,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
                     let callbackURL,
                     let items = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?.queryItems
                 else {
-                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.")
+                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.", false)
                     return
                 }
 
@@ -181,7 +195,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
                 } else if items.first(where: { $0.name == "error" })?.value == "admin" {
                     onAdmin()
                 } else {
-                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.")
+                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.", false)
                 }
             }
         }
@@ -190,7 +204,7 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
         self.session = session
         if !session.start() {
             self.session = nil
-            onFailure("Die Anmeldung konnte nicht geöffnet werden.")
+            onFailure("Die Anmeldung konnte nicht geöffnet werden.", true)
         }
     }
 
@@ -200,10 +214,13 @@ final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContex
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes
+        let windows = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap { $0.windows }
-            .first(where: { $0.isKeyWindow }) ?? ASPresentationAnchor()
+        if let keyWindow = windows.first(where: { $0.isKeyWindow }) {
+            return keyWindow
+        }
+        return windows.first ?? ASPresentationAnchor()
     }
 }
 
