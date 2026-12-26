@@ -1,4 +1,3 @@
-import { Redis } from "@upstash/redis";
 import { env } from "@/lib/env";
 
 /**
@@ -7,14 +6,20 @@ import { env } from "@/lib/env";
  * Die Anmeldung läuft in `ASWebAuthenticationSession` (Safari-Kontext), damit
  * Passkeys ohne Associated-Domains-Entitlement funktionieren. Die Cookies aus
  * diesem Browser können aber nicht von der App gelesen werden. Deshalb legt
- * `/auth/ios` die Cookies kurzzeitig unter einem Einmalcode ab und die App
- * tauscht den Code über `/api/ios/auth/exchange` gegen dieselben Cookies ein.
+ * `/auth/ios` die Cookies kurzzeitig in einem verschlüsselten Einmalcode ab
+ * und die App tauscht den Code über `/api/ios/auth/exchange` gegen dieselben
+ * Cookies ein.
+ *
+ * Der Code ist zustandslos: Die Cookies werden mit AES-256-GCM verschlüsselt
+ * und mit Ablaufzeit in den Code gelegt. So braucht der Server keinen
+ * gemeinsamen Speicher (Redis/In-Memory), der bei Cloudflare Workers über
+ * verschiedene Instanzen verteilt sein kann.
  */
 export const IOS_AUTH_CALLBACK_SCHEME = "rbank";
 
-const HANDOFF_KEY_PREFIX = "rbank:ios-auth-handoff:";
-const HANDOFF_TTL_SECONDS = 180;
-export const IOS_AUTH_CODE_PATTERN = /^[a-f0-9]{64}$/;
+const HANDOFF_TTL_MS = 180_000;
+export const IOS_AUTH_CODE_PATTERN =
+  /^[A-Za-z0-9_-]{8,64}\.[A-Za-z0-9_-]{16,16384}$/;
 const COOKIE_NAME_PATTERN = /^[A-Za-z0-9!#$%&'*+\-.^_`|~]+$/;
 const SKIPPED_COOKIE_NAMES = new Set(["rbank_auth_redirect"]);
 
@@ -22,15 +27,45 @@ export type IosAuthHandoff = {
   cookies: Array<{ name: string; value: string }>;
 };
 
-const upstashRedis =
-  env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN
-    ? new Redis({
-        url: env.UPSTASH_REDIS_REST_URL,
-        token: env.UPSTASH_REDIS_REST_TOKEN,
-      })
-    : null;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
-const memoryStore = new Map<string, { handoff: IosAuthHandoff; expiresAt: number }>();
+function toBase64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+let handoffKey: Promise<CryptoKey> | null = null;
+
+function getHandoffKey(): Promise<CryptoKey> {
+  if (!handoffKey) {
+    handoffKey = (async () => {
+      const material = encoder.encode(
+        `rbank-ios-auth-handoff:${env.STACK_SECRET_SERVER_KEY}`,
+      );
+      const digest = await crypto.subtle.digest("SHA-256", material);
+      return crypto.subtle.importKey("raw", digest, "AES-GCM", false, [
+        "encrypt",
+        "decrypt",
+      ]);
+    })();
+  }
+  return handoffKey;
+}
 
 function parseCookieHeader(header: string | null | undefined) {
   const cookies: Array<{ name: string; value: string }> = [];
@@ -69,7 +104,9 @@ function normalizeHandoff(value: unknown): IosAuthHandoff | null {
         typeof cookie === "object" &&
         typeof (cookie as { name?: unknown }).name === "string" &&
         typeof (cookie as { value?: unknown }).value === "string" &&
-        COOKIE_NAME_PATTERN.test((cookie as { name: string }).name),
+        COOKIE_NAME_PATTERN.test((cookie as { name: string }).name) &&
+        !SKIPPED_COOKIE_NAMES.has((cookie as { name: string }).name) &&
+        typeof (cookie as { value: string }).value === "string",
     );
 
     return cookies.length > 0 ? { cookies } : null;
@@ -88,20 +125,19 @@ export async function createIosAuthHandoff(cookieHeader: string | null | undefin
     return null;
   }
 
-  const random = new Uint8Array(32);
-  crypto.getRandomValues(random);
-  const code = Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const handoff: IosAuthHandoff = { cookies };
+  const key = await getHandoffKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = JSON.stringify({
+    cookies,
+    exp: Date.now() + HANDOFF_TTL_MS,
+  });
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(payload),
+  );
 
-  if (upstashRedis) {
-    await upstashRedis.set(`${HANDOFF_KEY_PREFIX}${code}`, JSON.stringify(handoff), {
-      ex: HANDOFF_TTL_SECONDS,
-    });
-  } else {
-    memoryStore.set(code, { handoff, expiresAt: Date.now() + HANDOFF_TTL_SECONDS * 1000 });
-  }
-
-  return code;
+  return `${toBase64Url(iv)}.${toBase64Url(new Uint8Array(ciphertext))}`;
 }
 
 export async function consumeIosAuthHandoff(code: string): Promise<IosAuthHandoff | null> {
@@ -109,26 +145,32 @@ export async function consumeIosAuthHandoff(code: string): Promise<IosAuthHandof
     return null;
   }
 
-  if (upstashRedis) {
-    const key = `${HANDOFF_KEY_PREFIX}${code}`;
-    const raw = await upstashRedis.get(key);
-    await upstashRedis.del(key);
-    return normalizeHandoff(raw);
-  }
-
-  const now = Date.now();
-  for (const [storedCode, entry] of memoryStore) {
-    if (entry.expiresAt <= now) {
-      memoryStore.delete(storedCode);
-    }
-  }
-
-  const entry = memoryStore.get(code);
-  memoryStore.delete(code);
-
-  if (!entry || entry.expiresAt <= now) {
+  const [ivPart, dataPart] = code.split(".");
+  if (!ivPart || !dataPart) {
     return null;
   }
 
-  return entry.handoff;
+  try {
+    const key = await getHandoffKey();
+    const iv = fromBase64Url(ivPart);
+    const data = fromBase64Url(dataPart);
+    if (iv.length !== 12 || data.length === 0) {
+      return null;
+    }
+
+    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+    const parsed = JSON.parse(decoder.decode(plaintext)) as unknown;
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+
+    const exp = (parsed as { exp?: unknown }).exp;
+    if (typeof exp !== "number" || !Number.isFinite(exp) || exp < Date.now()) {
+      return null;
+    }
+
+    return normalizeHandoff(parsed);
+  } catch {
+    return null;
+  }
 }

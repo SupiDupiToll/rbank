@@ -100,10 +100,4 @@ enum RBankGradients {
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
-
-    static let familyCard = LinearGradient(
-        colors: [Color(hex: 0x022448), Color(hex: 0x12436B), Color(hex: 0x2B0B4D)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
 }
