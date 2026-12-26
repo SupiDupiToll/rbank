@@ -81,7 +81,7 @@ jobs:
         with:
           name: ios-build-log
           path: ios-build.log
-          if-no-files-found: warning
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Package unsigned IPA
