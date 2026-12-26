@@ -7,6 +7,11 @@ extension RBankAPI {
         try await send("/api/customer/me")
     }
 
+    /// Tauscht den Einmalcode aus der Browser-Anmeldung gegen die Sitzungscookies.
+    func exchangeIosLogin(code: String) async throws {
+        try await sendVoid("/api/ios/auth/exchange", body: ["code": code])
+    }
+
     func setupPin(pin: String, confirmationPin: String) async throws {
         try await sendVoid(
             "/api/customer/pin/setup",

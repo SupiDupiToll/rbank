@@ -1,5 +1,6 @@
+import AuthenticationServices
 import SwiftUI
-import WebKit
+import UIKit
 
 struct LaunchView: View {
     var body: some View {
@@ -24,7 +25,8 @@ struct LaunchView: View {
 
 struct LoginView: View {
     @Environment(AppModel.self) private var appModel
-    @State private var showWebLogin = false
+    @State private var loginSession: BrowserLoginSession?
+    @State private var isLoggingIn = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,11 +50,12 @@ struct LoginView: View {
                 }
 
                 Button {
-                    showWebLogin = true
+                    startLogin()
                 } label: {
                     Label("Anmelden", systemImage: "person.crop.circle.fill")
                 }
                 .rbankPrimaryButton()
+                .disabled(isLoggingIn)
 
                 Text("Mit Passkey, E-Mail oder Passwort. RBank fragt nie nach deiner PIN.")
                     .font(.footnote)
@@ -66,187 +69,141 @@ struct LoginView: View {
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.rbankGroupedBackground.ignoresSafeArea())
-        .fullScreenCover(isPresented: $showWebLogin) {
-            WebLoginView(
-                onFinished: {
-                    showWebLogin = false
-                    Task { await appModel.completeWebLogin() }
-                },
-                onAdminDetected: {
-                    showWebLogin = false
-                    Task {
-                        await appModel.logout()
-                        appModel.loginNotice = "Dieses Konto ist ein Admin-Konto. Die iOS-App unterstützt nur Kundenkonten."
-                    }
-                },
-                onCancel: {
-                    showWebLogin = false
+        .overlay {
+            if isLoggingIn {
+                LoginInProgressView {
+                    loginSession?.cancel()
                 }
-            )
+            }
         }
+    }
+
+    private func startLogin() {
+        let session = BrowserLoginSession()
+        loginSession = session
+        isLoggingIn = true
+        session.start(
+            onCode: { code in
+                Task {
+                    await appModel.completeBrowserLogin(code: code)
+                    finishLogin()
+                }
+            },
+            onAdmin: {
+                appModel.showAdminNotice()
+                finishLogin()
+            },
+            onCancel: {
+                finishLogin()
+            },
+            onFailure: { message in
+                appModel.loginNotice = message
+                finishLogin()
+            }
+        )
+    }
+
+    private func finishLogin() {
+        isLoggingIn = false
+        loginSession = nil
     }
 }
 
-struct WebLoginView: View {
-    let onFinished: () -> Void
-    let onAdminDetected: () -> Void
+private struct LoginInProgressView: View {
     let onCancel: () -> Void
 
-    @State private var errorMessage: String?
-    @State private var reloadToken = 0
-
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.rbankGroupedBackground.ignoresSafeArea()
-
-                WebLoginWebView(
-                    onFinished: onFinished,
-                    onAdminDetected: onAdminDetected,
-                    onFailure: { message in
-                        errorMessage = message
-                    }
-                )
-                .id(reloadToken)
-
-                if let errorMessage {
-                    Color.rbankGroupedBackground.ignoresSafeArea()
-                    ErrorStateView(message: errorMessage) {
-                        self.errorMessage = nil
-                        reloadToken += 1
-                    }
-                }
+        ZStack {
+            Color.rbankGroupedBackground.ignoresSafeArea()
+            VStack(spacing: 16) {
+                ProgressView()
+                    .controlSize(.large)
+                Text("Anmeldung läuft …")
+                    .font(.headline)
+                    .foregroundStyle(Color.rbankLabel)
+                Button("Abbrechen", action: onCancel)
+                    .buttonStyle(.bordered)
             }
-            .navigationTitle("RBank Anmeldung")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Abbrechen", action: onCancel)
-                }
-            }
+            .padding(28)
         }
     }
 }
 
-private struct WebLoginWebView: UIViewRepresentable {
-    let onFinished: () -> Void
-    let onAdminDetected: () -> Void
-    let onFailure: (String) -> Void
+/// Öffnet die RBank-Anmeldung in `ASWebAuthenticationSession`.
+///
+/// Die Anmeldung läuft im Systembrowser-Kontext. Passkeys (WebAuthn)
+/// funktionieren dort ohne Associated-Domains-Entitlement, also auch in
+/// LiveContainer und bei Sideload-Signaturen. Nach der Anmeldung leitet der
+/// Server auf `rbank://auth/callback?code=…` um; die App tauscht den Code
+/// gegen die Sitzungscookies.
+final class BrowserLoginSession: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private var session: ASWebAuthenticationSession?
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(parent: self)
+    func start(
+        onCode: @escaping (String) -> Void,
+        onAdmin: @escaping () -> Void,
+        onCancel: @escaping () -> Void,
+        onFailure: @escaping (String) -> Void
+    ) {
+        var components = URLComponents(
+            url: AppConfig.baseURL.appendingPathComponent("login"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [URLQueryItem(name: "redirect", value: "/auth/ios")]
+        guard let url = components?.url else {
+            onFailure("Die Anmeldeseite konnte nicht geöffnet werden.")
+            return
+        }
+
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "rbank") { callbackURL, error in
+            DispatchQueue.main.async {
+                self.session = nil
+
+                if let error {
+                    if let authError = error as? ASWebAuthenticationSessionError, authError.code == .canceledLogin {
+                        onCancel()
+                    } else {
+                        onFailure("Die Anmeldung konnte nicht geöffnet werden. Prüfe deine Internetverbindung.")
+                    }
+                    return
+                }
+
+                guard
+                    let callbackURL,
+                    let items = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?.queryItems
+                else {
+                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.")
+                    return
+                }
+
+                if let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty {
+                    onCode(code)
+                } else if items.first(where: { $0.name == "error" })?.value == "admin" {
+                    onAdmin()
+                } else {
+                    onFailure("Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.")
+                }
+            }
+        }
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = true
+        self.session = session
+        if !session.start() {
+            self.session = nil
+            onFailure("Die Anmeldung konnte nicht geöffnet werden.")
+        }
     }
 
-    func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
-
-        let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
-        webView.allowsBackForwardNavigationGestures = true
-        webView.isOpaque = false
-        webView.backgroundColor = .systemBackground
-
-        context.coordinator.webView = webView
-        context.coordinator.loadLogin()
-        return webView
+    func cancel() {
+        session?.cancel()
+        session = nil
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {
-        context.coordinator.parent = self
-    }
-
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        var parent: WebLoginWebView
-        weak var webView: WKWebView?
-        private var hasHandledResult = false
-
-        init(parent: WebLoginWebView) {
-            self.parent = parent
-        }
-
-        func loadLogin() {
-            var components = URLComponents(
-                url: AppConfig.baseURL.appendingPathComponent("login"),
-                resolvingAgainstBaseURL: false
-            )
-            components?.queryItems = [URLQueryItem(name: "redirect", value: "/dashboard")]
-            guard let url = components?.url else {
-                parent.onFailure("Die Anmeldeseite konnte nicht geöffnet werden.")
-                return
-            }
-            webView?.load(URLRequest(url: url))
-        }
-
-        func webView(
-            _ webView: WKWebView,
-            decidePolicyFor navigationAction: WKNavigationAction,
-            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
-        ) {
-            if let url = navigationAction.request.url, handleIfTerminal(url) {
-                decisionHandler(.cancel)
-                return
-            }
-            decisionHandler(.allow)
-        }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            if let url = webView.url {
-                _ = handleIfTerminal(url)
-            }
-        }
-
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            reportFailure(error)
-        }
-
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            reportFailure(error)
-        }
-
-        func webView(
-            _ webView: WKWebView,
-            createWebViewWith configuration: WKWebViewConfiguration,
-            for navigationAction: WKNavigationAction,
-            windowFeatures: WKWindowFeatures
-        ) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                webView.load(URLRequest(url: url))
-            }
-            return nil
-        }
-
-        private func handleIfTerminal(_ url: URL) -> Bool {
-            guard let host = url.host?.lowercased(), host == AppConfig.baseURL.host?.lowercased() else {
-                return false
-            }
-            let path = url.path.lowercased()
-            if path == "/admin" || path.hasPrefix("/admin/") {
-                finish { self.parent.onAdminDetected() }
-                return true
-            }
-            if path == "/dashboard" || path.hasPrefix("/dashboard/") {
-                finish { self.parent.onFinished() }
-                return true
-            }
-            return false
-        }
-
-        private func finish(_ action: @escaping () -> Void) {
-            guard !hasHandledResult else { return }
-            hasHandledResult = true
-            DispatchQueue.main.async(execute: action)
-        }
-
-        private func reportFailure(_ error: Error) {
-            let nsError = error as NSError
-            if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
-                return
-            }
-            parent.onFailure("Die Anmeldeseite konnte nicht geladen werden. Prüfe deine Internetverbindung.")
-        }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow }) ?? ASPresentationAnchor()
     }
 }
 

@@ -58,9 +58,12 @@ final class AppModel {
         }
     }
 
-    func completeWebLogin() async {
-        await cookies.loadFromWebKit()
+    /// Schließt die Anmeldung aus `ASWebAuthenticationSession` ab: Der
+    /// Einmalcode wird gegen die Sitzungscookies getauscht, danach wird das
+    /// Profil geladen. Die Cookies landen über `Set-Cookie` im `CookieStore`.
+    func completeBrowserLogin(code: String) async {
         do {
+            try await api.exchangeIosLogin(code: code)
             let profile = try await api.me()
             self.profile = profile
             loginNotice = nil
@@ -73,6 +76,10 @@ final class AppModel {
                 loginNotice = "Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut."
             }
         }
+    }
+
+    func showAdminNotice() {
+        loginNotice = "Dieses Konto ist ein Admin-Konto. Die iOS-App unterstützt nur Kundenkonten."
     }
 
     /// Rufende Ansichten laden ihre Daten neu, nachdem sich Kontostand oder Verträge geändert haben.
