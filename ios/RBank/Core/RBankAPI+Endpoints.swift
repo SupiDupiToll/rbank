@@ -22,6 +22,7 @@ extension RBankAPI {
     func updateDonationBoxesList(enabled: Bool) async throws -> Bool {
         let response: ToggleResponse = try await send(
             "/api/customer/settings/donation-boxes-list",
+            method: "POST",
             body: ["enabled": enabled]
         )
         return response.enabled
@@ -73,6 +74,7 @@ extension RBankAPI {
     func payRecipient(recipientUserId: String, amountCents: Int, pin: String) async throws -> PaymentResult {
         try await send(
             "/api/payments",
+            method: "POST",
             body: [
                 "recipientUserId": recipientUserId,
                 "amount": amountCents,
@@ -92,6 +94,7 @@ extension RBankAPI {
     func confirmCheckout(token: String, pin: String) async throws -> CheckoutConfirmResponse {
         try await send(
             "/api/pay/checkout/\(token.rbankURLComponent)/confirm",
+            method: "POST",
             body: ["pin": pin],
             headers: ["x-rbank-native-checkout": "1"]
         )
@@ -146,7 +149,7 @@ extension RBankAPI {
         if let purpose = purpose?.nonEmpty {
             body["purpose"] = String(purpose.prefix(200))
         }
-        let response: LoanResponse = try await send("/api/customer/loans/apply", body: body)
+        let response: LoanResponse = try await send("/api/customer/loans/apply", method: "POST", body: body)
         guard let loan = response.loan else {
             throw APIError.invalidResponse
         }
@@ -175,6 +178,7 @@ extension RBankAPI {
         }
         let response: LoanExtensionResponse = try await send(
             "/api/customer/loans/\(loanId.rbankURLComponent)/extend",
+            method: "POST",
             body: body
         )
         return response.extensionItem
@@ -190,6 +194,7 @@ extension RBankAPI {
     func topUpCard(amountCents: Int, pin: String) async throws -> BankCard {
         let response: CardTopUpResponse = try await send(
             "/api/cards/topup",
+            method: "POST",
             body: ["amount": amountCents, "pin": pin]
         )
         return response.card
@@ -216,6 +221,7 @@ extension RBankAPI {
     func createDonationBox(name: String) async throws -> DonationBox {
         let response: DonationBoxResponse = try await send(
             "/api/customer/donation-boxes",
+            method: "POST",
             body: ["name": name]
         )
         guard let box = response.donationBox else { throw APIError.invalidResponse }
