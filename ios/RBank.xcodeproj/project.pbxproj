@@ -1,0 +1,718 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F099EEB6A7164E7D69F06DB3 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7CE58212AFF402C875BDCE /* AppModel.swift */; };
+		E3F05DF640A878C992A9BD73 /* RBankApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69A85054C11459B5B7FA4DC /* RBankApp.swift */; };
+		BEC5A49C3DFF1AA4BBE95B38 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9422D5391AF46A9107FC6A68 /* RootView.swift */; };
+		2AD4F34CC4A80BBB53812C65 /* APIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96116DA8CE94E539ADC6AE70 /* APIError.swift */; };
+		1B8160BE8099E49345124671 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1925C603DB8629D8C1FC74D /* AppConfig.swift */; };
+		1CC52C898F0EA6E21CF7F704 /* CookieStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1329AA8447969054F3C73 /* CookieStore.swift */; };
+		0CC15E7C5FB588E01B1554F4 /* JSONCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34600870482E831046A7866 /* JSONCoding.swift */; };
+		1B1EB6453FC79986723995C0 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104E27C0582D7D67CB2205C1 /* Money.swift */; };
+		A533162AC760A965F3AAAD57 /* RBankAPI+Endpoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 685CC4EED22677BBC6EAA75C /* RBankAPI+Endpoints.swift */; };
+		E86AF2CAAE51E99E694C4E82 /* RBankAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C5803EEE227360D0A36D8E /* RBankAPI.swift */; };
+		4E4EEBABA673F3EB7F0A7399 /* RBankFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0741D0512CAB1FD6C97FB7 /* RBankFormat.swift */; };
+		A3B56E8B50A4F446663EE40C /* RBankPayloadParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57329E36E424B0E56BC1CD33 /* RBankPayloadParser.swift */; };
+		F1A3CC308E88CFCB29E089F0 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8478210BF17A4DB8BDD358 /* Components.swift */; };
+		0EEE279AD3B0D8993B0A0774 /* MediaComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9C548D77DB09058A10EF0FD /* MediaComponents.swift */; };
+		B3EF385F385A0BC50620873E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A964A0F02DAA11EAF471C7B /* Theme.swift */; };
+		78D622D2557377FFB925F7FD /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DF26BE60FA378981EFBF759 /* AuthViews.swift */; };
+		EDEE3D9B4D28934A084933E3 /* CardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2566AFD1D69D2CA0F30BFC /* CardView.swift */; };
+		6A5938526FC1037C1747647A /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F558984FB289AA5709F64D9 /* DashboardView.swift */; };
+		5A09F2B92CCE68FA8A2B68FF /* DonationBoxesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBC79D376CAABC55FD26C03 /* DonationBoxesView.swift */; };
+		AB6978FAD654D881A5720366 /* FestgeldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E84E0E5F745E702617BFB53 /* FestgeldView.swift */; };
+		34028660D19428F36318438E /* LoansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E7966445FCE0827508CCC0 /* LoansView.swift */; };
+		F5A5F9015853B99E296A61FF /* MerchantsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60CCADA3AE52D1695B38086D /* MerchantsView.swift */; };
+		F7FD63ECB0A94D370991DD83 /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A06FCCBF7F9D1F09C57687 /* MoreView.swift */; };
+		ED8BB5AECC675F4A994EC154 /* PaymentHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E208228758B29C8D8D9E30FF /* PaymentHubView.swift */; };
+		BBD7014B38879254F9AE4A1A /* ScannedPaymentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05327ECAA403421F7E926D4 /* ScannedPaymentView.swift */; };
+		D99DD47CC33B1263AA357E8D /* TransactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32873FBAEEC940B9237DF7FE /* TransactionsView.swift */; };
+		2C05E00A49C960EA5DEFA0C9 /* TransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA3B09A416013692859DE9C /* TransferView.swift */; };
+		DBEE1E6010551BAA38B9D627 /* AccountModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5319FE7873E656E701013D9A /* AccountModels.swift */; };
+		AD238AC4E422BB075054503E /* BankingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */; };
+		2C137EC0402E1C76A226D808 /* MerchantModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2638DA571094209D606DAA0 /* MerchantModels.swift */; };
+		B9B6FABC5AC11EE11D4D28C0 /* PaymentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A0E5510BB2D63E7182214D /* PaymentModels.swift */; };
+		E2F972EB4FD75E9B9E99C859 /* WalletModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C011318A32286B219B4B1F2F /* WalletModels.swift */; };
+		D292A0FFA09A3F3CAF5AA85D /* RBankLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */; };
+		EC523C2928F05AD73277F9A2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 060A5F441229FF8B770EA3CC /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		442D136F2CCA8363379B51AC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E3435DDA2687639586BF0B70;
+			remoteInfo = RBank;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4E7CE58212AFF402C875BDCE /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		E69A85054C11459B5B7FA4DC /* RBankApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankApp.swift; sourceTree = "<group>"; };
+		9422D5391AF46A9107FC6A68 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		96116DA8CE94E539ADC6AE70 /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
+		D1925C603DB8629D8C1FC74D /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		B2E1329AA8447969054F3C73 /* CookieStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookieStore.swift; sourceTree = "<group>"; };
+		C34600870482E831046A7866 /* JSONCoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONCoding.swift; sourceTree = "<group>"; };
+		104E27C0582D7D67CB2205C1 /* Money.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Money.swift; sourceTree = "<group>"; };
+		685CC4EED22677BBC6EAA75C /* RBankAPI+Endpoints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RBankAPI+Endpoints.swift"; sourceTree = "<group>"; };
+		82C5803EEE227360D0A36D8E /* RBankAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankAPI.swift; sourceTree = "<group>"; };
+		3B0741D0512CAB1FD6C97FB7 /* RBankFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankFormat.swift; sourceTree = "<group>"; };
+		57329E36E424B0E56BC1CD33 /* RBankPayloadParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankPayloadParser.swift; sourceTree = "<group>"; };
+		9A8478210BF17A4DB8BDD358 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		C9C548D77DB09058A10EF0FD /* MediaComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaComponents.swift; sourceTree = "<group>"; };
+		1A964A0F02DAA11EAF471C7B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8DF26BE60FA378981EFBF759 /* AuthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViews.swift; sourceTree = "<group>"; };
+		0E2566AFD1D69D2CA0F30BFC /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardView.swift; sourceTree = "<group>"; };
+		0F558984FB289AA5709F64D9 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		6DBC79D376CAABC55FD26C03 /* DonationBoxesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationBoxesView.swift; sourceTree = "<group>"; };
+		4E84E0E5F745E702617BFB53 /* FestgeldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestgeldView.swift; sourceTree = "<group>"; };
+		17E7966445FCE0827508CCC0 /* LoansView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoansView.swift; sourceTree = "<group>"; };
+		60CCADA3AE52D1695B38086D /* MerchantsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantsView.swift; sourceTree = "<group>"; };
+		D0A06FCCBF7F9D1F09C57687 /* MoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreView.swift; sourceTree = "<group>"; };
+		E208228758B29C8D8D9E30FF /* PaymentHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentHubView.swift; sourceTree = "<group>"; };
+		B05327ECAA403421F7E926D4 /* ScannedPaymentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannedPaymentView.swift; sourceTree = "<group>"; };
+		32873FBAEEC940B9237DF7FE /* TransactionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionsView.swift; sourceTree = "<group>"; };
+		0EA3B09A416013692859DE9C /* TransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferView.swift; sourceTree = "<group>"; };
+		5319FE7873E656E701013D9A /* AccountModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountModels.swift; sourceTree = "<group>"; };
+		DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankingModels.swift; sourceTree = "<group>"; };
+		A2638DA571094209D606DAA0 /* MerchantModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantModels.swift; sourceTree = "<group>"; };
+		41A0E5510BB2D63E7182214D /* PaymentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentModels.swift; sourceTree = "<group>"; };
+		C011318A32286B219B4B1F2F /* WalletModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletModels.swift; sourceTree = "<group>"; };
+		ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankLogicTests.swift; sourceTree = "<group>"; };
+		060A5F441229FF8B770EA3CC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		84337AD8D27FCD69AF2C4FC2 /* RBank.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RBank.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DFDED23FA58339F9273F6C84 /* RBankTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RBankTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6EFAB1ECC0D092E20FE51FCD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		54AB89D79F92BD2966E41BD8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		6E085B5F61374BC821DD1174 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4E7CE58212AFF402C875BDCE /* AppModel.swift */,
+				E69A85054C11459B5B7FA4DC /* RBankApp.swift */,
+				9422D5391AF46A9107FC6A68 /* RootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		4ECF02938047B391FDC8EB59 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				96116DA8CE94E539ADC6AE70 /* APIError.swift */,
+				D1925C603DB8629D8C1FC74D /* AppConfig.swift */,
+				B2E1329AA8447969054F3C73 /* CookieStore.swift */,
+				C34600870482E831046A7866 /* JSONCoding.swift */,
+				104E27C0582D7D67CB2205C1 /* Money.swift */,
+				685CC4EED22677BBC6EAA75C /* RBankAPI+Endpoints.swift */,
+				82C5803EEE227360D0A36D8E /* RBankAPI.swift */,
+				3B0741D0512CAB1FD6C97FB7 /* RBankFormat.swift */,
+				57329E36E424B0E56BC1CD33 /* RBankPayloadParser.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		86BE76529AA271A3A17C54C9 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				9A8478210BF17A4DB8BDD358 /* Components.swift */,
+				C9C548D77DB09058A10EF0FD /* MediaComponents.swift */,
+				1A964A0F02DAA11EAF471C7B /* Theme.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		B0DDDFBBE593FC7307BDD115 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				8DF26BE60FA378981EFBF759 /* AuthViews.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		DBDB62616D978DC8F4F5F262 /* Card */ = {
+			isa = PBXGroup;
+			children = (
+				0E2566AFD1D69D2CA0F30BFC /* CardView.swift */,
+			);
+			path = Card;
+			sourceTree = "<group>";
+		};
+		D6DAD74E621A5E0164EE1829 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				0F558984FB289AA5709F64D9 /* DashboardView.swift */,
+			);
+			path = Dashboard;
+			sourceTree = "<group>";
+		};
+		272CF2B2DD167306956D09DE /* DonationBoxes */ = {
+			isa = PBXGroup;
+			children = (
+				6DBC79D376CAABC55FD26C03 /* DonationBoxesView.swift */,
+			);
+			path = DonationBoxes;
+			sourceTree = "<group>";
+		};
+		1EE6FEB9CF831BF82F870243 /* Festgeld */ = {
+			isa = PBXGroup;
+			children = (
+				4E84E0E5F745E702617BFB53 /* FestgeldView.swift */,
+			);
+			path = Festgeld;
+			sourceTree = "<group>";
+		};
+		89466CDAF7121E920BA38AC3 /* Loans */ = {
+			isa = PBXGroup;
+			children = (
+				17E7966445FCE0827508CCC0 /* LoansView.swift */,
+			);
+			path = Loans;
+			sourceTree = "<group>";
+		};
+		EF4D3B76DE8D267D0CA3D38B /* Merchants */ = {
+			isa = PBXGroup;
+			children = (
+				60CCADA3AE52D1695B38086D /* MerchantsView.swift */,
+			);
+			path = Merchants;
+			sourceTree = "<group>";
+		};
+		E5BC8019CB5CFF113123CE6C /* More */ = {
+			isa = PBXGroup;
+			children = (
+				D0A06FCCBF7F9D1F09C57687 /* MoreView.swift */,
+			);
+			path = More;
+			sourceTree = "<group>";
+		};
+		FC33F2F47C6C6866F24D2829 /* Payments */ = {
+			isa = PBXGroup;
+			children = (
+				E208228758B29C8D8D9E30FF /* PaymentHubView.swift */,
+				B05327ECAA403421F7E926D4 /* ScannedPaymentView.swift */,
+			);
+			path = Payments;
+			sourceTree = "<group>";
+		};
+		433BC49337067F9B92612366 /* Transactions */ = {
+			isa = PBXGroup;
+			children = (
+				32873FBAEEC940B9237DF7FE /* TransactionsView.swift */,
+			);
+			path = Transactions;
+			sourceTree = "<group>";
+		};
+		582E2BF5567FF4E5A2FB708E /* Transfer */ = {
+			isa = PBXGroup;
+			children = (
+				0EA3B09A416013692859DE9C /* TransferView.swift */,
+			);
+			path = Transfer;
+			sourceTree = "<group>";
+		};
+		C70D0454A0DA26348E5F612F /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				B0DDDFBBE593FC7307BDD115 /* Auth */,
+				DBDB62616D978DC8F4F5F262 /* Card */,
+				D6DAD74E621A5E0164EE1829 /* Dashboard */,
+				272CF2B2DD167306956D09DE /* DonationBoxes */,
+				1EE6FEB9CF831BF82F870243 /* Festgeld */,
+				89466CDAF7121E920BA38AC3 /* Loans */,
+				EF4D3B76DE8D267D0CA3D38B /* Merchants */,
+				E5BC8019CB5CFF113123CE6C /* More */,
+				FC33F2F47C6C6866F24D2829 /* Payments */,
+				433BC49337067F9B92612366 /* Transactions */,
+				582E2BF5567FF4E5A2FB708E /* Transfer */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		7993DFF8F45527414B181392 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				5319FE7873E656E701013D9A /* AccountModels.swift */,
+				DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */,
+				A2638DA571094209D606DAA0 /* MerchantModels.swift */,
+				41A0E5510BB2D63E7182214D /* PaymentModels.swift */,
+				C011318A32286B219B4B1F2F /* WalletModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		FFEA9E15AE8CD97A804FEAA2 /* RBank */ = {
+			isa = PBXGroup;
+			children = (
+				6E085B5F61374BC821DD1174 /* App */,
+				060A5F441229FF8B770EA3CC /* Assets.xcassets */,
+				4ECF02938047B391FDC8EB59 /* Core */,
+				86BE76529AA271A3A17C54C9 /* DesignSystem */,
+				C70D0454A0DA26348E5F612F /* Features */,
+				7993DFF8F45527414B181392 /* Models */,
+			);
+			path = RBank;
+			sourceTree = "<group>";
+		};
+		12869FE58D82A8CEDA79A11D /* RBankTests */ = {
+			isa = PBXGroup;
+			children = (
+				ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */,
+			);
+			path = RBankTests;
+			sourceTree = "<group>";
+		};
+		1BADDC1D73C1A20F347483E1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				84337AD8D27FCD69AF2C4FC2 /* RBank.app */,
+				DFDED23FA58339F9273F6C84 /* RBankTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8D3FC6DB5D0827F168A73277 /* Main */ = {
+			isa = PBXGroup;
+			children = (
+				FFEA9E15AE8CD97A804FEAA2 /* RBank */,
+				12869FE58D82A8CEDA79A11D /* RBankTests */,
+				1BADDC1D73C1A20F347483E1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E3435DDA2687639586BF0B70 /* RBank */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1D97B77EAD2380603A3F2A82 /* Build configuration list for PBXNativeTarget "RBank" */;
+			buildPhases = (
+				4821909E9BF9E73E471FEA84 /* Sources */,
+				6EFAB1ECC0D092E20FE51FCD /* Frameworks */,
+				F667297ED3AB90EAC07798D4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RBank;
+			productName = RBank;
+			productReference = 84337AD8D27FCD69AF2C4FC2 /* RBank.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A700229C3AC2DAE057FE5B27 /* RBankTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0F471B4923D46E58DCE40A0E /* Build configuration list for PBXNativeTarget "RBankTests" */;
+			buildPhases = (
+				BDA9E329ACCE0E746140CA84 /* Sources */,
+				54AB89D79F92BD2966E41BD8 /* Frameworks */,
+				25B7C02526925672442B0E39 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				211FFEEEA55F99619E5D2EA3 /* PBXTargetDependency */,
+			);
+			name = RBankTests;
+			productName = RBankTests;
+			productReference = DFDED23FA58339F9273F6C84 /* RBankTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					E3435DDA2687639586BF0B70 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+					A700229C3AC2DAE057FE5B27 = {
+						CreatedOnToolsVersion = 15.4;
+						TestTargetID = E3435DDA2687639586BF0B70;
+					};
+				};
+			};
+			buildConfigurationList = 1F4E3D13C2320EDA50221924 /* Build configuration list for PBXProject "RBank" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = de;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				de,
+				Base,
+			);
+			mainGroup = 8D3FC6DB5D0827F168A73277;
+			productRefGroup = 1BADDC1D73C1A20F347483E1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E3435DDA2687639586BF0B70 /* RBank */,
+				A700229C3AC2DAE057FE5B27 /* RBankTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F667297ED3AB90EAC07798D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EC523C2928F05AD73277F9A2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		25B7C02526925672442B0E39 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4821909E9BF9E73E471FEA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F099EEB6A7164E7D69F06DB3 /* AppModel.swift in Sources */,
+				E3F05DF640A878C992A9BD73 /* RBankApp.swift in Sources */,
+				BEC5A49C3DFF1AA4BBE95B38 /* RootView.swift in Sources */,
+				2AD4F34CC4A80BBB53812C65 /* APIError.swift in Sources */,
+				1B8160BE8099E49345124671 /* AppConfig.swift in Sources */,
+				1CC52C898F0EA6E21CF7F704 /* CookieStore.swift in Sources */,
+				0CC15E7C5FB588E01B1554F4 /* JSONCoding.swift in Sources */,
+				1B1EB6453FC79986723995C0 /* Money.swift in Sources */,
+				A533162AC760A965F3AAAD57 /* RBankAPI+Endpoints.swift in Sources */,
+				E86AF2CAAE51E99E694C4E82 /* RBankAPI.swift in Sources */,
+				4E4EEBABA673F3EB7F0A7399 /* RBankFormat.swift in Sources */,
+				A3B56E8B50A4F446663EE40C /* RBankPayloadParser.swift in Sources */,
+				F1A3CC308E88CFCB29E089F0 /* Components.swift in Sources */,
+				0EEE279AD3B0D8993B0A0774 /* MediaComponents.swift in Sources */,
+				B3EF385F385A0BC50620873E /* Theme.swift in Sources */,
+				78D622D2557377FFB925F7FD /* AuthViews.swift in Sources */,
+				EDEE3D9B4D28934A084933E3 /* CardView.swift in Sources */,
+				6A5938526FC1037C1747647A /* DashboardView.swift in Sources */,
+				5A09F2B92CCE68FA8A2B68FF /* DonationBoxesView.swift in Sources */,
+				AB6978FAD654D881A5720366 /* FestgeldView.swift in Sources */,
+				34028660D19428F36318438E /* LoansView.swift in Sources */,
+				F5A5F9015853B99E296A61FF /* MerchantsView.swift in Sources */,
+				F7FD63ECB0A94D370991DD83 /* MoreView.swift in Sources */,
+				ED8BB5AECC675F4A994EC154 /* PaymentHubView.swift in Sources */,
+				BBD7014B38879254F9AE4A1A /* ScannedPaymentView.swift in Sources */,
+				D99DD47CC33B1263AA357E8D /* TransactionsView.swift in Sources */,
+				2C05E00A49C960EA5DEFA0C9 /* TransferView.swift in Sources */,
+				DBEE1E6010551BAA38B9D627 /* AccountModels.swift in Sources */,
+				AD238AC4E422BB075054503E /* BankingModels.swift in Sources */,
+				2C137EC0402E1C76A226D808 /* MerchantModels.swift in Sources */,
+				B9B6FABC5AC11EE11D4D28C0 /* PaymentModels.swift in Sources */,
+				E2F972EB4FD75E9B9E99C859 /* WalletModels.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BDA9E329ACCE0E746140CA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D292A0FFA09A3F3CAF5AA85D /* RBankLogicTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		211FFEEEA55F99619E5D2EA3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E3435DDA2687639586BF0B70 /* RBank */;
+			targetProxy = 442D136F2CCA8363379B51AC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		92E165A9035A603BE73D2E62 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		E1D3BBA94590957B0374D6E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		82000B87E0EC13AD7FD6DA43 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = RBank;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSCameraUsageDescription = "RBank nutzt die Kamera, um RBank-Zahlungscodes zu scannen.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		16ACE556BD5CA3C51FD3F043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = RBank;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_NSCameraUsageDescription = "RBank nutzt die Kamera, um RBank-Zahlungscodes zu scannen.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		84F9322E66EE35E48CCB22FE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RBank.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RBank";
+			};
+			name = Debug;
+		};
+		95D0608A0642C6FDF4DD406E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RBank.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RBank";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1F4E3D13C2320EDA50221924 /* Build configuration list for PBXProject "RBank" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				92E165A9035A603BE73D2E62 /* Debug */,
+				E1D3BBA94590957B0374D6E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1D97B77EAD2380603A3F2A82 /* Build configuration list for PBXNativeTarget "RBank" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82000B87E0EC13AD7FD6DA43 /* Debug */,
+				16ACE556BD5CA3C51FD3F043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0F471B4923D46E58DCE40A0E /* Build configuration list for PBXNativeTarget "RBankTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84F9322E66EE35E48CCB22FE /* Debug */,
+				95D0608A0642C6FDF4DD406E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
