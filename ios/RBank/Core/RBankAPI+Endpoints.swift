@@ -7,6 +7,11 @@ extension RBankAPI {
         try await send("/api/customer/me")
     }
 
+    /// Tauscht den Einmalcode aus der Browser-Anmeldung gegen die Sitzungscookies.
+    func exchangeIosLogin(code: String) async throws {
+        try await sendVoid("/api/ios/auth/exchange", body: ["code": code])
+    }
+
     func setupPin(pin: String, confirmationPin: String) async throws {
         try await sendVoid(
             "/api/customer/pin/setup",
@@ -116,7 +121,10 @@ extension RBankAPI {
 
     func loan(id: String) async throws -> Loan {
         let response: LoanResponse = try await send("/api/customer/loans/\(id.rbankURLComponent)")
-        return response.loan
+        guard let loan = response.loan else {
+            throw APIError.invalidResponse
+        }
+        return loan
     }
 
     func loanProducts() async throws -> [LoanProduct] {

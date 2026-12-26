@@ -12,6 +12,10 @@ function getRequestIp(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.replace(/\/$/, "") === "/.well-known/apple-app-site-association") {
+    return NextResponse.rewrite(new URL("/api/apple-app-site-association", request.url));
+  }
+
   if (request.nextUrl.pathname === "/handler/sign-in") {
     const rateLimit = await checkRateLimit(rateLimitPolicies.auth, getRequestIp(request));
     if (!rateLimit.success) {
