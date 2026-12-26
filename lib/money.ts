@@ -1,16 +1,25 @@
+const euroFormatter = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+});
+
+const airWholeFormatter = new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const airFractionFormatter = new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export function formatEuroFromCents(cents: number) {
-  return new Intl.NumberFormat("de-DE", {
-    style: "currency",
-    currency: "EUR"
-  }).format(cents / 100);
+  return euroFormatter.format(cents / 100);
 }
 
 export function formatAirFromUnits(amount: number) {
   const value = amount / 100;
   const hasFraction = amount % 100 !== 0;
 
-  return `${new Intl.NumberFormat("de-DE", {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(value)} AIR`;
+  return `${(hasFraction ? airFractionFormatter : airWholeFormatter).format(value)} AIR`;
 }

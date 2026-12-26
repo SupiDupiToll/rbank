@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { QrScanButton } from "@/components/qr-scan-button";
-import { getBalancesByCurrency } from "@/lib/banking";
+import { getBalancesFromTransactionGroups } from "@/lib/banking";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import { getCurrentAppUser } from "@/lib/current-user";
 import { formatAirFromUnits, formatEuroFromCents } from "@/lib/money";
@@ -84,9 +84,10 @@ export default async function DashboardPage() {
       await settleCustomerAccounting(user.id);
 
       return Promise.all([
-        prisma.transaction.findMany({
+        prisma.transaction.groupBy({
+          by: ["currency", "type"],
           where: { userId: user.id },
-          select: { type: true, amount: true, currency: true },
+          _sum: { amount: true },
         }),
         prisma.festgeldAccount.aggregate({
           where: { userId: user.id },
@@ -113,7 +114,7 @@ export default async function DashboardPage() {
     },
   );
 
-  const { eurBalanceCents, airBalance } = getBalancesByCurrency(transactions);
+  const { eurBalanceCents, airBalance } = getBalancesFromTransactionGroups(transactions);
   const savingsTotal = savings._sum.amount ?? 0;
   const loanDebt = loans._sum.remainingAmount ?? 0;
   const totalCents = eurBalanceCents + savingsTotal - loanDebt;

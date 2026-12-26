@@ -1,7 +1,7 @@
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { runInBackground } from "@/lib/background";
-import { calculateBalanceCents } from "@/lib/banking";
+import { getBalancesForUser } from "@/lib/banking";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import {
   clearCheckoutCookie,
@@ -129,18 +129,17 @@ export async function getCheckoutUserSummary(userId: string) {
     async () => {
       await settleCustomerAccounting(userId);
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          customerId: true,
-          displayName: true,
-          transactions: {
-            where: { currency: "EUR" },
-            select: { type: true, amount: true, currency: true },
+      const [user, balances] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            id: true,
+            customerId: true,
+            displayName: true,
           },
-        },
-      });
+        }),
+        getBalancesForUser(userId),
+      ]);
 
       if (!user) {
         return null;
@@ -150,7 +149,7 @@ export async function getCheckoutUserSummary(userId: string) {
         id: user.id,
         customerId: user.customerId,
         displayName: user.displayName ?? `Kunde ${user.customerId}`,
-        balanceCents: calculateBalanceCents(user.transactions, "EUR"),
+        balanceCents: balances.eurBalanceCents,
       };
     },
   );

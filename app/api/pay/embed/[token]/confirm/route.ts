@@ -11,6 +11,7 @@ import {
   getPinAttemptsRemaining,
   getPinLockMessage,
   recordFailedPinAttempt,
+  upgradeLegacyPinHash,
   verifyPin,
 } from "@/lib/pin";
 import { prisma } from "@/lib/prisma";
@@ -112,6 +113,7 @@ export async function POST(request: Request, context: Params) {
   }
 
   await clearPinAttempts(customer.id, getRequestIp(request));
+  await upgradeLegacyPinHash(customer.id, parsedBody.data.pin, customer.paymentPinHash);
 
   try {
     const result = await completeCheckoutPayment(parsedToken.data, customer.id);
