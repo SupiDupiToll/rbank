@@ -5,6 +5,38 @@ packages:
 # Next.js itself is replaced by vinext in this project.
 autoInstallPeers: false
 
+overrides:
+  '@babel/core': 7.29.21
+  '@humanfs/node': 0.17.0
+  baseline-browser-mapping: 2.11.46
+  'brace-expansion@1': 1.1.22
+  'brace-expansion@5': 5.1.6
+  browserslist: 4.30.0
+  cross-spawn: 7.1.2
+  deepmerge-ts: 8.0.3
+  effect: 3.22.6
+  esbuild: 0.28.2
+  fast-uri: 3.1.9
+  fast-xml-builder: 1.3.4
+  fast-xml-parser: 5.12.2
+  'fflate@0.4': 0.4.9
+  'fflate@0.7': 0.7.5
+  js-cookie: 3.0.8
+  'js-yaml@4': 4.3.3
+  'minimatch@10': 11.0.27
+  nanoid: 3.3.20
+  postcss: 8.5.35
+  'postcss-selector-parser@6': 6.1.6
+  rrweb-snapshot: 2.4.2
+  'semver@6': 6.3.2
+  'semver@7': 7.8.6
+  source-map-js: 1.3.0
+  terser: 5.51.4
+  undici: 7.30.5
+  uuid: 11.1.1
+  ws: 8.23.4
+  zod: 4.6.7
+
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
@@ -22,3 +54,7 @@ onlyBuiltDependencies:
   - prisma
   - unrs-resolver
   - workerd
+
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
+  - minimatch@11.0.27
