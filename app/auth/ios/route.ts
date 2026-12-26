@@ -17,21 +17,29 @@ function redirectToApp(params: Record<string, string>) {
  * Systembrowser enthält.
  */
 export async function GET(request: Request) {
-  const user = await getCurrentAppUser();
+  try {
+    const user = await getCurrentAppUser();
 
-  if (!user) {
-    return redirectToApp({ error: "unauthorized" });
-  }
+    if (!user) {
+      return redirectToApp({ error: "unauthorized" });
+    }
 
-  if (user.role === "ADMIN") {
-    return redirectToApp({ error: "admin" });
-  }
+    if (user.role === "ADMIN") {
+      return redirectToApp({ error: "admin" });
+    }
 
-  const code = await createIosAuthHandoff(request.headers.get("cookie"));
+    const code = await createIosAuthHandoff(request.headers.get("cookie"));
 
-  if (!code) {
+    if (!code) {
+      return redirectToApp({ error: "failed" });
+    }
+
+    return redirectToApp({ code });
+  } catch (error) {
+    console.error(
+      "[auth/ios] Anmeldung konnte nicht abgeschlossen werden:",
+      error instanceof Error ? error.message : error,
+    );
     return redirectToApp({ error: "failed" });
   }
-
-  return redirectToApp({ code });
 }

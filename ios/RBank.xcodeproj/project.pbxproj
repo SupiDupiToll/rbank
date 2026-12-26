@@ -38,7 +38,6 @@
 		AD238AC4E422BB075054503E /* BankingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */; };
 		2C137EC0402E1C76A226D808 /* MerchantModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2638DA571094209D606DAA0 /* MerchantModels.swift */; };
 		B9B6FABC5AC11EE11D4D28C0 /* PaymentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A0E5510BB2D63E7182214D /* PaymentModels.swift */; };
-		E2F972EB4FD75E9B9E99C859 /* WalletModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C011318A32286B219B4B1F2F /* WalletModels.swift */; };
 		D292A0FFA09A3F3CAF5AA85D /* RBankLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */; };
 		EC523C2928F05AD73277F9A2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 060A5F441229FF8B770EA3CC /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -85,7 +84,6 @@
 		DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankingModels.swift; sourceTree = "<group>"; };
 		A2638DA571094209D606DAA0 /* MerchantModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantModels.swift; sourceTree = "<group>"; };
 		41A0E5510BB2D63E7182214D /* PaymentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentModels.swift; sourceTree = "<group>"; };
-		C011318A32286B219B4B1F2F /* WalletModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletModels.swift; sourceTree = "<group>"; };
 		ABEFAAC6035E83727387A93A /* RBankLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RBankLogicTests.swift; sourceTree = "<group>"; };
 		060A5F441229FF8B770EA3CC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		84337AD8D27FCD69AF2C4FC2 /* RBank.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RBank.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -260,7 +258,6 @@
 				DEDDDFB9F700B216A1C2F795 /* BankingModels.swift */,
 				A2638DA571094209D606DAA0 /* MerchantModels.swift */,
 				41A0E5510BB2D63E7182214D /* PaymentModels.swift */,
-				C011318A32286B219B4B1F2F /* WalletModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -434,7 +431,6 @@
 				AD238AC4E422BB075054503E /* BankingModels.swift in Sources */,
 				2C137EC0402E1C76A226D808 /* MerchantModels.swift in Sources */,
 				B9B6FABC5AC11EE11D4D28C0 /* PaymentModels.swift in Sources */,
-				E2F972EB4FD75E9B9E99C859 /* WalletModels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -580,7 +576,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = RBank;
@@ -596,7 +592,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -611,7 +607,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = RBank;
@@ -627,7 +623,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -641,7 +637,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -649,7 +645,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -664,7 +660,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -672,7 +668,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = de.sdtoll.rbank.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

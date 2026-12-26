@@ -9,7 +9,14 @@ extension RBankAPI {
 
     /// Tauscht den Einmalcode aus der Browser-Anmeldung gegen die Sitzungscookies.
     func exchangeIosLogin(code: String) async throws {
-        try await sendVoid("/api/ios/auth/exchange", body: ["code": code])
+        let response: IosAuthExchangeResponse = try await send(
+            "/api/ios/auth/exchange",
+            method: "POST",
+            body: ["code": code]
+        )
+        if let items = response.cookies, !items.isEmpty {
+            await cookies.adoptCookies(items)
+        }
     }
 
     func setupPin(pin: String, confirmationPin: String) async throws {
@@ -22,6 +29,7 @@ extension RBankAPI {
     func updateDonationBoxesList(enabled: Bool) async throws -> Bool {
         let response: ToggleResponse = try await send(
             "/api/customer/settings/donation-boxes-list",
+            method: "POST",
             body: ["enabled": enabled]
         )
         return response.enabled
@@ -73,6 +81,7 @@ extension RBankAPI {
     func payRecipient(recipientUserId: String, amountCents: Int, pin: String) async throws -> PaymentResult {
         try await send(
             "/api/payments",
+            method: "POST",
             body: [
                 "recipientUserId": recipientUserId,
                 "amount": amountCents,
@@ -92,6 +101,7 @@ extension RBankAPI {
     func confirmCheckout(token: String, pin: String) async throws -> CheckoutConfirmResponse {
         try await send(
             "/api/pay/checkout/\(token.rbankURLComponent)/confirm",
+            method: "POST",
             body: ["pin": pin],
             headers: ["x-rbank-native-checkout": "1"]
         )
@@ -146,7 +156,7 @@ extension RBankAPI {
         if let purpose = purpose?.nonEmpty {
             body["purpose"] = String(purpose.prefix(200))
         }
-        let response: LoanResponse = try await send("/api/customer/loans/apply", body: body)
+        let response: LoanResponse = try await send("/api/customer/loans/apply", method: "POST", body: body)
         guard let loan = response.loan else {
             throw APIError.invalidResponse
         }
@@ -175,6 +185,7 @@ extension RBankAPI {
         }
         let response: LoanExtensionResponse = try await send(
             "/api/customer/loans/\(loanId.rbankURLComponent)/extend",
+            method: "POST",
             body: body
         )
         return response.extensionItem
@@ -190,6 +201,7 @@ extension RBankAPI {
     func topUpCard(amountCents: Int, pin: String) async throws -> BankCard {
         let response: CardTopUpResponse = try await send(
             "/api/cards/topup",
+            method: "POST",
             body: ["amount": amountCents, "pin": pin]
         )
         return response.card
@@ -216,6 +228,7 @@ extension RBankAPI {
     func createDonationBox(name: String) async throws -> DonationBox {
         let response: DonationBoxResponse = try await send(
             "/api/customer/donation-boxes",
+            method: "POST",
             body: ["name": name]
         )
         guard let box = response.donationBox else { throw APIError.invalidResponse }
@@ -239,28 +252,32 @@ extension RBankAPI {
         )
     }
 
-    // MARK: - Apple Wallet
-
-    func walletStatus() async throws -> WalletStatusResponse {
-        try await send("/api/wallet/apple/status")
-    }
-
-    func createWalletPass() async throws -> WalletPassCreation {
-        let (data, response) = try await raw("/api/wallet/apple/create", method: "POST")
-        let unsigned = response.value(forHTTPHeaderField: "X-Pass-Unsigned") == "1"
-        return WalletPassCreation(data: data, unsigned: unsigned)
-    }
-
-    func updateWalletPass() async throws -> WalletUpdateResponse {
-        try await send("/api/wallet/apple/update", method: "POST")
-    }
-
-    func revokeWalletPass() async throws {
-        try await sendVoid("/api/wallet/apple/revoke", method: "POST")
+    /// Startet eine Spende für eine Spendenbox. Der anschließend mit PIN
+    /// bestätigte Checkout läuft vollständig in der App.
+    func startDonationBoxCheckout(slug: String, amountCents: Int, description: String?) async throws -> String {
+        var body: [String: Any] = ["amount": amountCents]
+        if let description = description?.nonEmpty {
+            body["description"] = String(description.prefix(120))
+        }
+        let response: DonationBoxCheckoutResponse = try await send(
+            "/api/donation-boxes/\(slug.rbankURLComponent)/checkout",
+            method: "POST",
+            body: body
+        )
+        return response.token
     }
 }
 
 // MARK: - Interne Antworttypen
+
+private struct IosAuthExchangeResponse: Decodable {
+    let success: Bool?
+    let cookies: [HandoffCookie]?
+}
+
+private struct DonationBoxCheckoutResponse: Decodable {
+    let token: String
+}
 
 private struct ToggleResponse: Decodable {
     let enabled: Bool

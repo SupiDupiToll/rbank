@@ -28,7 +28,7 @@ Diese URL in AltStore oder SideStore unter **Sources** hinzufügen. Die Quelle z
 
 ## Funktionen
 
-- **Anmeldung:** Die Stack-Auth-Anmeldung öffnet `/login?redirect=/auth/ios` in `ASWebAuthenticationSession` (Systembrowser-Kontext, ohne geteilte Safari-Cookies). Passkey, E-Mail und Passwort werden dort angeboten. Nach der Anmeldung leitet `/auth/ios` auf `rbank://auth/callback?code=…` um; die App tauscht den Einmalcode über `POST /api/ios/auth/exchange` gegen die Sitzungscookies. Die Cookies landen über `Set-Cookie` im `CookieStore` und werden für `URLSession`-Aufrufe als `Cookie`-Header verwendet. Sie liegen im Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+- **Anmeldung:** Die Stack-Auth-Anmeldung öffnet `/login?redirect=/auth/ios` in `ASWebAuthenticationSession` (Systembrowser-Kontext, ohne geteilte Safari-Cookies). Passkey, E-Mail und Passwort werden dort angeboten. Nach der Anmeldung leitet `/auth/ios` auf `rbank://auth/callback?code=…` um; die App tauscht den Einmalcode über `POST /api/ios/auth/exchange` gegen die Sitzungscookies. Die Cookies landen im `CookieStore` (aus der Austausch-Antwort und über `Set-Cookie`) und werden für `URLSession`-Aufrufe als `Cookie`-Header verwendet. Sie liegen im Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 - **Zahlungs-PIN:** Nach der ersten Anmeldung ohne PIN führt die App durch das Einrichten einer 4- bis 6-stelligen PIN. Die PIN wird nie gespeichert.
 - **Übersicht:** Gesamtvermögen (Girokonto + Festgeld − offene Kredite), Kontostände, AirCoin, letzte Aktivitäten und Schnellaktionen.
 - **Überweisen:** Fünf Schritte mit Betrag/Währung (EUR oder AirCoin), Empfängersuche bzw. Auflösen nach Kundennummer/E-Mail, optionaler Notiz, Prüfung und PIN. Die Empfängersuche ist entprellt.
@@ -37,10 +37,9 @@ Diese URL in AltStore oder SideStore unter **Sources** hinzufügen. Die Quelle z
 - **Festgeld:** Übersicht, Detail mit Countdown, Verlängern und Auszahlen mit Bestätigung.
 - **Kredite:** Übersicht, Kreditantrag in vier Schritten, Detail mit Tilgungsplan, Rate zahlen, vorzeitige Tilgung und Verlängerungsantrag.
 - **Karte:** Karte beantragen über die geschützte Webansicht (`https://vvvpdvda1t.zite.so/`), Kartenanzeige, Guthaben aufladen mit PIN, VIMPay-Link.
-- **Family Card:** Status, Salden, maskierte Kartennummer, Apple-Wallet-Pass erzeugen und über `PKAddPassesViewController` hinzufügen, Karte aktualisieren, widerrufen.
 - **Händler:** Händlerauswahl, Kennzahlen und Rückerstattung mit Bestätigung.
-- **Spendenboxen:** Erstellen, eigene Boxen verwalten (öffnen, Link kopieren, umbenennen, löschen) und Boxen anderer Kunden öffnen. Der Bereich erscheint nur, wenn die Einstellung aktiviert ist.
-- **Mehr, Einstellungen, Support:** Kontodaten, Spendenboxen-Schalter, Kontoeinstellungen im Online-Banking, Abmelden mit Bestätigung, E-Mail- und Telefon-Support.
+- **Spendenboxen:** Erstellen, eigene Boxen verwalten (öffnen, Link kopieren, umbenennen, löschen) und Boxen anderer Kunden direkt in der App öffnen und mit PIN spenden. Der Bereich erscheint nur, wenn die Einstellung aktiviert ist.
+- **Mehr und Einstellungen:** Kontodaten, Spendenboxen-Schalter, Kontoeinstellungen im Online-Banking und Abmelden mit Bestätigung.
 
 ## Backend-Erweiterungen
 
@@ -62,7 +61,7 @@ ios/
 │   ├── App/             RBankApp, AppModel, RootView mit den fünf Tabs
 │   ├── Core/            API-Client, CookieStore, Fehler, Formatierung, Parser
 │   ├── Models/          Decodierbare API-Modelle
-│   ├── DesignSystem/    Theme, Komponenten, QR-Scanner, Safari- und Wallet-Sheets
+│   ├── DesignSystem/    Theme, Komponenten, QR-Scanner, Safari-Sheets
 │   └── Features/        Auth, Dashboard, Transfer, Payments, Transactions,
 │                        Festgeld, Loans, Card, Merchants, DonationBoxes, More
 ├── RBankTests/          XCTest für reine Logik
@@ -82,7 +81,6 @@ ios/
 ## Hinweise
 
 - **Passkey und LiveContainer:** `WKWebView` erlaubt WebAuthn nur mit Associated-Domains-Entitlement. In LiveContainer und bei Sideload-Signaturen wird dieses Entitlement nicht angewendet. Deshalb läuft die Anmeldung jetzt in `ASWebAuthenticationSession`: Dort funktionieren Passkeys ohne Entitlement, unabhängig vom Signing-Profil und auch in LiveContainer. Die App braucht dafür nur die Server-Routen `/auth/ios` und `POST /api/ios/auth/exchange` (im Repository enthalten, Backend muss neu deployt werden). `GET /.well-known/apple-app-site-association` bleibt optional für eine spätere native Passkey-Anbindung.
-- **Apple Wallet:** `POST /api/wallet/apple/create` liefert `.pkpass`-Bytes. Ist der Pass auf dem Server nicht signiert (`X-Pass-Unsigned: 1`), zeigt die App einen Hinweis. Signierte Pässe benötigen die Wallet-Konfiguration auf dem Server. Das Hinzufügen eines Passes funktioniert ohne zusätzliches Entitlement, sofern der Pass gültig signiert ist.
 - **Karte beantragen:** Der externe Kartenprozess läuft in `SFSafariViewController`. Nach dem Schließen und beim Zurückkehren in die App (Scene wird aktiv) lädt die Kartenansicht den Status neu.
 - **Kontoeinstellungen:** E-Mail, Passwort und Anmeldemethoden werden über die Web-Kontoeinstellungen verwaltet; die App öffnet sie in einer Safari-Ansicht.
 - **Abmelden:** Die App löscht die lokalen Sitzungscookies aus Keychain und `WKWebsiteDataStore`, den URL-Cache und den Profilzustand. Die Anmeldung nutzt keine geteilten Safari-Cookies, deshalb ist die nächste Anmeldung wieder frisch. Eine serverseitige Sitzung wird nicht separat widerrufen.

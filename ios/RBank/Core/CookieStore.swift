@@ -10,6 +10,11 @@ struct StoredCookie: Codable, Equatable {
     var expiresAt: Date?
 }
 
+struct HandoffCookie: Decodable {
+    let name: String
+    let value: String
+}
+
 /// Hält die rbank-Sitzungscookies, die nach der Anmeldung im WKWebView entstehen.
 /// Die Cookies werden zusätzlich zu den WK-Cookies gespeichert, weil URLSession
 /// die WKWebsiteDataStore-Cookies nicht automatisch verwendet.
@@ -48,6 +53,27 @@ final class CookieStore {
         persist()
     }
 
+    /// Übernimmt die Cookies aus der Browser-Anmeldung direkt aus der
+    /// Austausch-Antwort. Das ist unabhängig davon, wie URLSession mehrere
+    /// `Set-Cookie`-Header zusammenfasst.
+    func adoptCookies(_ items: [HandoffCookie]) {
+        guard !items.isEmpty else { return }
+        for item in items {
+            let name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { continue }
+            upsert(
+                StoredCookie(
+                    name: name,
+                    value: item.value,
+                    domain: host,
+                    path: "/",
+                    expiresAt: nil
+                )
+            )
+        }
+        persist()
+    }
+
     func cookieHeader(for url: URL) -> String? {
         pruneExpired()
         let targetHost = (url.host ?? "").lowercased()
@@ -69,12 +95,26 @@ final class CookieStore {
 
     func merge(response: URLResponse?) {
         guard let httpResponse = response as? HTTPURLResponse, let url = httpResponse.url else { return }
-        let headers = httpResponse.allHeaderFields.reduce(into: [String: String]()) { partial, pair in
-            if let key = pair.key as? String, let value = pair.value as? String {
-                partial[key] = value
+
+        // URLSession fasst mehrere `Set-Cookie`-Header zu einem kommagetrennten
+        // Wert zusammen. Deshalb jeden Cookie einzeln parsen; sonst gehen
+        // Sitzungscookies verloren.
+        var received: [HTTPCookie] = []
+        for (rawKey, rawValue) in httpResponse.allHeaderFields {
+            guard
+                let key = rawKey as? String,
+                key.caseInsensitiveCompare("Set-Cookie") == .orderedSame,
+                let value = rawValue as? String
+            else { continue }
+            for header in Self.splitSetCookieHeader(value) {
+                received.append(
+                    contentsOf: HTTPCookie.cookies(
+                        withResponseHeaderFields: ["Set-Cookie": header],
+                        for: url
+                    )
+                )
             }
         }
-        let received = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
         guard !received.isEmpty else { return }
 
         for cookie in received {
@@ -109,6 +149,59 @@ final class CookieStore {
                 }
             }
         }
+    }
+
+    /// Trennt einen zusammengefassten `Set-Cookie`-Wert an Kommas, die einen
+    /// neuen Cookie-Namen einleiten. Kommas in `Expires`-Daten oder Werten
+    /// bleiben erhalten.
+    private static func splitSetCookieHeader(_ value: String) -> [String] {
+        let characters = Array(value)
+        guard !characters.isEmpty else { return [] }
+
+        var parts: [String] = []
+        var start = 0
+        var index = 0
+
+        while index < characters.count {
+            if characters[index] == "," {
+                var look = index + 1
+                while look < characters.count, characters[look] == " " || characters[look] == "\t" {
+                    look += 1
+                }
+                var nameEnd = look
+                while nameEnd < characters.count, isCookieNameCharacter(characters[nameEnd]) {
+                    nameEnd += 1
+                }
+                if nameEnd > look, nameEnd < characters.count, characters[nameEnd] == "=" {
+                    let part = String(characters[start..<index])
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !part.isEmpty {
+                        parts.append(part)
+                    }
+                    start = look
+                    index = look
+                    continue
+                }
+            }
+            index += 1
+        }
+
+        let tail = String(characters[start..<characters.count])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tail.isEmpty {
+            parts.append(tail)
+        }
+        return parts
+    }
+
+    private static func isCookieNameCharacter(_ character: Character) -> Bool {
+        guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else {
+            return false
+        }
+        if CharacterSet.alphanumerics.contains(scalar) {
+            return true
+        }
+        return "!#$%&'*+-.^_`|~".unicodeScalars.contains(scalar)
     }
 
     private func upsert(_ cookie: StoredCookie) {
