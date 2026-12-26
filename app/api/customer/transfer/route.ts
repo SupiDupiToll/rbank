@@ -21,7 +21,7 @@ import {
   pinSchema,
   safeTextSchema,
 } from "@/lib/security";
-import { verifyPin } from "@/lib/pin";
+import { upgradeLegacyPinHash, verifyPin } from "@/lib/pin";
 import { refreshWalletPassForUser } from "@/lib/wallet/service";
 import { stackServerApp } from "@/stack/server";
 import { invalidateGlobalData, invalidateUserData } from "@/lib/cache";
@@ -72,6 +72,8 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
+
+    await upgradeLegacyPinHash(user.id, body.pin, user.paymentPinHash);
 
     const recipient = await resolveRecipient(body.recipientCustomerId, body.recipientEmail);
 

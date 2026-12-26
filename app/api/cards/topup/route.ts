@@ -12,7 +12,7 @@ import {
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import { rateLimitPolicies } from "@/lib/rate-limit";
 import { amountCentsSchema, pinSchema } from "@/lib/security";
-import { verifyPin } from "@/lib/pin";
+import { upgradeLegacyPinHash, verifyPin } from "@/lib/pin";
 import { syncUserBalance } from "@/lib/balance";
 import { sendEmailToAddress } from "@/lib/email";
 import { cardNotifyEmail } from "@/lib/env";
@@ -54,6 +54,8 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
+
+    await upgradeLegacyPinHash(user.id, body.pin, user.paymentPinHash);
 
     const card = await prisma.card.findUnique({
       where: { userId: user.id },

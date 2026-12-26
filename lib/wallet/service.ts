@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { WalletPassStatus, type TransactionCurrency } from "@/lib/generated/prisma/client";
+import { WalletPassStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getBalancesByCurrency } from "@/lib/banking";
+import { getBalancesForUser } from "@/lib/banking";
 import { maskedCardNumber } from "@/lib/wallet/card-number";
 import {
   buildPassJson,
@@ -9,7 +9,6 @@ import {
   type WalletPassData,
   type WalletPassState,
 } from "@/lib/wallet/pass";
-import { buildPkpass } from "@/lib/wallet/sign";
 import { iconPng, logoPng } from "@/lib/wallet/images";
 import { sendPassPushUpdate } from "@/lib/wallet/apns";
 import { requireCardSecret, walletConfig } from "@/lib/wallet/config";
@@ -82,7 +81,7 @@ export async function getWalletPassRecord(userId: string) {
 }
 
 async function collectPassData(userId: string): Promise<WalletPassData> {
-  const [user, pass, transactions] = await Promise.all([
+  const [user, pass, balances] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -95,23 +94,14 @@ async function collectPassData(userId: string): Promise<WalletPassData> {
       where: { userId },
       select: { status: true },
     }),
-    prisma.transaction.findMany({
-      where: { userId },
-      select: { type: true, amount: true, currency: true },
-    }),
+    getBalancesForUser(userId),
   ]);
 
   if (!user) {
     throw new Error("USER_NOT_FOUND");
   }
 
-  const { eurBalanceCents, airBalance } = getBalancesByCurrency(
-    transactions as Array<{
-      type: "INCOMING" | "OUTGOING";
-      amount: number;
-      currency?: TransactionCurrency;
-    }>,
-  );
+  const { eurBalanceCents, airBalance } = balances;
 
   return {
     userId,
@@ -189,25 +179,26 @@ export async function buildWalletPassForUser(userId: string) {
     deriveAuthToken(userId),
   );
 
+  const icon = iconPng();
+  const logo = logoPng();
   const images = [
-    { name: "icon.png", data: await iconPng() },
-    { name: "icon@2x.png", data: await iconPng() },
-    { name: "icon@3x.png", data: await iconPng() },
-    { name: "logo.png", data: await logoPng() },
-    { name: "logo@2x.png", data: await logoPng() },
+    { name: "icon.png", data: icon },
+    { name: "icon@2x.png", data: icon },
+    { name: "icon@3x.png", data: icon },
+    { name: "logo.png", data: logo },
+    { name: "logo@2x.png", data: logo },
   ];
 
+  // node-forge (PKCS#7-Signatur) wird nur geladen, wenn wirklich ein Pass
+  // gebaut wird – nicht bei Überweisungen oder normalen Seitenaufrufen.
+  const { buildPkpass } = await import("@/lib/wallet/sign");
   return buildPkpass(passJson, images);
 }
 
 export async function refreshWalletPassForUser(userId: string, force = false) {
   const pass = await prisma.walletPass.findUnique({
     where: { userId },
-    include: {
-      registrations: {
-        include: { device: true },
-      },
-    },
+    select: { id: true, status: true, contentHash: true },
   });
 
   if (!pass || pass.status === "REVOKED") {
@@ -226,9 +217,13 @@ export async function refreshWalletPassForUser(userId: string, force = false) {
     data: { contentHash, lastPushUpdate: new Date() },
   });
 
+  const registrations = await prisma.walletRegistration.findMany({
+    where: { passId: pass.id },
+    select: { device: { select: { pushToken: true } } },
+  });
   const pushTokens = [
     ...new Set(
-      pass.registrations
+      registrations
         .map((registration) => registration.device.pushToken)
         .filter((token): token is string => Boolean(token)),
     ),

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { calculateBalanceCents, getBalancesByCurrency } from "@/lib/banking";
+import { getBalancesByCurrency, getBalancesFromTransactionGroups } from "@/lib/banking";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import { CACHE_TTL, pageCacheKeys, remember } from "@/lib/cache";
 
@@ -107,7 +107,7 @@ export async function getAdminDashboardData() {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [users, accounts, merchants, loanProducts, pendingLoans, activeLoans, completedLoans] = await Promise.all([
+  const [users, balanceGroups, accounts, merchants, loanProducts, pendingLoans, activeLoans, completedLoans] = await Promise.all([
     prisma.user.findMany({
       where: { role: "CUSTOMER" },
       orderBy: { createdAt: "asc" },
@@ -118,8 +118,12 @@ export async function getAdminDashboardData() {
         stackUserId: true,
         balanceCents: true,
         isBlocked: true,
-        transactions: { select: { type: true, amount: true, currency: true } },
       }
+    }),
+    prisma.transaction.groupBy({
+      by: ["userId", "currency", "type"],
+      where: { user: { role: "CUSTOMER" } },
+      _sum: { amount: true },
     }),
     prisma.festgeldAccount.findMany({
       orderBy: [{ endDate: "asc" }, { createdAt: "desc" }],
@@ -179,16 +183,39 @@ export async function getAdminDashboardData() {
     }),
   ]);
 
-  const mappedUsers = users.map((customer) => ({
-    id: customer.id,
-    customerId: customer.customerId,
-    displayName: customer.displayName,
-    stackUserId: customer.stackUserId,
-    balanceCents: customer.balanceCents,
-    computedBalanceCents: calculateBalanceCents(customer.transactions, "EUR"),
-    airBalance: calculateBalanceCents(customer.transactions, "AIR"),
-    isBlocked: customer.isBlocked,
-  }));
+  const balanceGroupsByUser = new Map<
+    string,
+    Array<{
+      currency: "EUR" | "AIR";
+      type: "INCOMING" | "OUTGOING";
+      _sum: { amount: number | null };
+    }>
+  >();
+  for (const group of balanceGroups) {
+    const rows = balanceGroupsByUser.get(group.userId) ?? [];
+    rows.push({
+      currency: group.currency,
+      type: group.type,
+      _sum: group._sum,
+    });
+    balanceGroupsByUser.set(group.userId, rows);
+  }
+
+  const mappedUsers = users.map((customer) => {
+    const balances = getBalancesFromTransactionGroups(
+      balanceGroupsByUser.get(customer.id) ?? [],
+    );
+    return {
+      id: customer.id,
+      customerId: customer.customerId,
+      displayName: customer.displayName,
+      stackUserId: customer.stackUserId,
+      balanceCents: customer.balanceCents,
+      computedBalanceCents: balances.eurBalanceCents,
+      airBalance: balances.airBalance,
+      isBlocked: customer.isBlocked,
+    };
+  });
 
   const selectedUserId = users[0]?.id;
   const initialTransactions = selectedUserId

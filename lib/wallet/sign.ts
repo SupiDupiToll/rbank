@@ -1,7 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, createPrivateKey, privateEncrypt, constants as cryptoConstants } from "node:crypto";
 import forge from "node-forge";
 import { walletConfig } from "@/lib/wallet/config";
 import { buildZip } from "@/lib/wallet/zip";
+
+const SHA256_DIGEST_INFO_PREFIX = Buffer.from(
+  "3031300d060960864801650304020105000420",
+  "hex",
+);
 
 export function isPassSigningConfigured() {
   const hasCert = Boolean(
@@ -52,7 +57,7 @@ async function loadPem(content: string | undefined, path: string | undefined) {
   return fs.readFile(path, "utf8");
 }
 
-function parsePrivateKey(pem: string, password: string | undefined) {
+function parseForgePrivateKey(pem: string, password: string | undefined) {
   if (password) {
     const decrypted = forge.pki.decryptRsaPrivateKey(pem, password);
     if (decrypted) {
@@ -61,6 +66,33 @@ function parsePrivateKey(pem: string, password: string | undefined) {
   }
 
   return forge.pki.privateKeyFromPem(pem);
+}
+
+/**
+ * Nutzt die native RSA-Signatur aus node:crypto (BoringSSL), statt die
+ * teure pure-JS-Modulpotenzierung von node-forge. forge erstellt weiterhin
+ * die ASN.1/PKCS#7-Struktur.
+ */
+function createSigningKey(pem: string, password: string | undefined) {
+  let nativeKey;
+  try {
+    nativeKey = password
+      ? createPrivateKey({ key: pem, format: "pem", passphrase: password })
+      : createPrivateKey(pem);
+  } catch {
+    return parseForgePrivateKey(pem, password);
+  }
+
+  return {
+    sign(md: { digest(): { getBytes(): string } }) {
+      const digest = Buffer.from(md.digest().getBytes(), "binary");
+      const digestInfo = Buffer.concat([SHA256_DIGEST_INFO_PREFIX, digest]);
+      return privateEncrypt(
+        { key: nativeKey, padding: cryptoConstants.RSA_PKCS1_PADDING },
+        digestInfo,
+      ).toString("binary");
+    },
+  };
 }
 
 async function signManifest(manifestJson: string) {
@@ -83,9 +115,9 @@ async function signManifest(manifestJson: string) {
   ]);
 
   const certificate = forge.pki.certificateFromPem(certPem);
-  const privateKey = parsePrivateKey(
+  const privateKey = createSigningKey(
     keyPem,
-    walletConfig.passCertPassword ?? "",
+    walletConfig.passCertPassword || undefined,
   );
 
   const wwdrCertificate = forge.pki.certificateFromPem(wwdrPem);
@@ -95,7 +127,7 @@ async function signManifest(manifestJson: string) {
   p7.addCertificate(certificate);
   p7.addCertificate(wwdrCertificate);
   p7.addSigner({
-    key: privateKey,
+    key: privateKey as unknown as forge.pki.rsa.PrivateKey,
     certificate,
     digestAlgorithm: forge.pki.oids.sha256,
     authenticatedAttributes: [
