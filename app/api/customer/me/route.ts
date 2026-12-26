@@ -34,10 +34,13 @@ export async function GET(request: Request) {
     const { eurBalanceCents, airBalance } = getBalancesByCurrency(transactions);
 
     return NextResponse.json({
+      id: user.id,
       balanceCents: eurBalanceCents,
       airBalance,
       customerId: user.customerId,
       displayName: user.displayName,
+      hasPin: Boolean(user.paymentPinHash),
+      showDonationBoxesList: user.showDonationBoxesList,
       transactions
     });
   });
