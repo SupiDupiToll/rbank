@@ -12,7 +12,7 @@ import {
 } from "@/lib/api-helpers";
 import { settleCustomerAccounting } from "@/lib/customer-accounting";
 import { runInBackground } from "@/lib/background";
-import { verifyPin } from "@/lib/pin";
+import { upgradeLegacyPinHash, verifyPin } from "@/lib/pin";
 import { prisma } from "@/lib/prisma";
 import { rateLimitPolicies } from "@/lib/rate-limit";
 import { amountCentsSchema, cuidSchema, pinSchema } from "@/lib/security";
@@ -66,13 +66,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const transferId = randomUUID();
-    const date = new Date();
-
-    const transferResult = await prisma
-      .$transaction(
-        async (tx) => {
-          const payer = await tx.user.findUnique({
+    // PIN-Prüfung läuft außerhalb der Datenbank-Transaktion: Hashing ist
+    // CPU-intensiv und darf keine Schreibsperren offen halten.
+    const [payer, recipient] = await Promise.all([
+      payerUserId === currentUser.id
+        ? Promise.resolve(currentUser)
+        : prisma.user.findUnique({
             where: { id: payerUserId },
             select: {
               id: true,
@@ -80,84 +79,89 @@ export async function POST(request: Request) {
               role: true,
               paymentPinHash: true,
             },
-          });
+          }),
+      prisma.user.findUnique({
+        where: { id: recipientUserId },
+        select: { id: true, customerId: true, role: true },
+      }),
+    ]);
 
-          const recipient = await tx.user.findUnique({
-            where: { id: recipientUserId },
-            select: {
-              id: true,
-              customerId: true,
-              role: true,
-            },
-          });
+    if (
+      !payer ||
+      payer.role !== "CUSTOMER" ||
+      !payer.paymentPinHash ||
+      !recipient ||
+      recipient.role !== "CUSTOMER"
+    ) {
+      return NextResponse.json(
+        { error: "Zahlung konnte nicht ausgefuehrt werden." },
+        { status: 400 },
+      );
+    }
 
-          if (
-            !payer ||
-            payer.role !== "CUSTOMER" ||
-            !payer.paymentPinHash ||
-            !recipient ||
-            recipient.role !== "CUSTOMER"
-          ) {
-            throw new Error("PAYMENT_REJECTED");
-          }
+    const isValidPin = await verifyPin(body.pin, payer.paymentPinHash);
 
-          const isValidPin = await verifyPin(body.pin, payer.paymentPinHash);
+    if (!isValidPin) {
+      return NextResponse.json({ error: "PIN ist falsch." }, { status: 400 });
+    }
 
-          if (!isValidPin) {
-            throw new Error("INVALID_PIN");
-          }
+    await upgradeLegacyPinHash(payer.id, body.pin, payer.paymentPinHash);
 
-          const outgoingTransaction = await tx.transaction.create({
-            data: {
-              userId: payer.id,
-              type: "OUTGOING",
-              amount: body.amount,
-              currency: "EUR",
-              description: `Zahlung an ${recipient.customerId}`,
-              date,
-              source: "TRANSFER",
-              transferId,
-            },
-          });
+    const transferId = randomUUID();
+    const date = new Date();
 
-          const incomingTransaction = await tx.transaction.create({
-            data: {
-              userId: recipient.id,
-              type: "INCOMING",
-              amount: body.amount,
-              currency: "EUR",
-              description: `Zahlung von ${payer.customerId}`,
-              date,
-              source: "TRANSFER",
-              transferId,
-            },
-          });
-
-          return { outgoingTransaction, incomingTransaction };
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      )
-      .catch((caughtError: unknown) => {
-        if (
-          caughtError instanceof Error &&
-          caughtError.message === "INVALID_PIN"
-        ) {
-          return "INVALID_PIN" as const;
-        }
+    const transferResult = await prisma.$transaction(
+      async (tx) => {
+        const [payerRow, recipientRow] = await Promise.all([
+          tx.user.findUnique({
+            where: { id: payer.id },
+            select: { id: true, customerId: true, role: true },
+          }),
+          tx.user.findUnique({
+            where: { id: recipient.id },
+            select: { id: true, customerId: true, role: true },
+          }),
+        ]);
 
         if (
-          caughtError instanceof Error &&
-          caughtError.message === "PAYMENT_REJECTED"
+          !payerRow ||
+          payerRow.role !== "CUSTOMER" ||
+          !recipientRow ||
+          recipientRow.role !== "CUSTOMER"
         ) {
           return null;
         }
 
-        throw caughtError;
-      });
+        const outgoingTransaction = await tx.transaction.create({
+          data: {
+            userId: payerRow.id,
+            type: "OUTGOING",
+            amount: body.amount,
+            currency: "EUR",
+            description: `Zahlung an ${recipientRow.customerId}`,
+            date,
+            source: "TRANSFER",
+            transferId,
+          },
+        });
 
-    if (transferResult === "INVALID_PIN") {
-      return NextResponse.json({ error: "PIN ist falsch." }, { status: 400 });
-    }
+        const incomingTransaction = await tx.transaction.create({
+          data: {
+            userId: recipientRow.id,
+            type: "INCOMING",
+            amount: body.amount,
+            currency: "EUR",
+            description: `Zahlung von ${payerRow.customerId}`,
+            date,
+            source: "TRANSFER",
+            transferId,
+          },
+        });
+
+        return { outgoingTransaction, incomingTransaction };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     if (!transferResult) {
       return NextResponse.json(

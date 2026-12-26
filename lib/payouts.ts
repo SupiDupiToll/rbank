@@ -1,5 +1,5 @@
 import { Prisma } from "@/lib/generated/prisma/client";
-import { calculateBalanceCents } from "@/lib/banking";
+import { getBalancesForUser } from "@/lib/banking";
 import { syncUserBalance } from "@/lib/balance";
 import { runInBackground } from "@/lib/background";
 import { invalidateGlobalData, invalidateUserData } from "@/lib/cache";
@@ -135,11 +135,8 @@ export async function createPayout(input: PayoutCreateInput) {
   try {
     const payout = await prisma.$transaction(
       async (tx) => {
-        const ownerTransactions = await tx.transaction.findMany({
-          where: { userId: input.ownerUserId, currency: "EUR" },
-          select: { type: true, amount: true },
-        });
-        const ownerBalance = calculateBalanceCents(ownerTransactions, "EUR");
+        const ownerBalances = await getBalancesForUser(input.ownerUserId, tx);
+        const ownerBalance = ownerBalances.eurBalanceCents;
 
         if (ownerBalance < input.amount) {
           throw new Error("INSUFFICIENT_FUNDS");

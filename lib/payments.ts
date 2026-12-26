@@ -7,12 +7,16 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import { compare, hash } from "bcryptjs";
 import { PaymentSessionStatus, Prisma } from "@/lib/generated/prisma/client";
 import { cookies } from "next/headers";
 import { appOrigin, env } from "@/lib/env";
 import { formatEuroFromCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
+import {
+  hashSecret,
+  isModernSecretHash,
+  verifySecret,
+} from "@/lib/secret-hash";
 
 const CHECKOUT_COOKIE_PREFIX = "rbank_checkout_";
 const CHECKOUT_SESSION_TTL_MS = 15 * 60_000;
@@ -27,11 +31,11 @@ export function generateMerchantCredentials() {
 }
 
 export async function hashMerchantSecret(secret: string) {
-  return hash(secret, 12);
+  return hashSecret(secret);
 }
 
 export async function hashWebhookSecret(secret: string) {
-  return hash(secret, 12);
+  return hashSecret(secret);
 }
 
 function getEncryptionKey() {
@@ -72,7 +76,7 @@ export function decryptWebhookSecret(secretEnc: string) {
 }
 
 export async function verifyMerchantSecret(secret: string, secretHash: string) {
-  return compare(secret, secretHash);
+  return verifySecret(secret, secretHash);
 }
 
 export function generatePaymentToken() {
@@ -241,6 +245,24 @@ export async function authenticateMerchantRequest(request: Request) {
 
   if (!isValidSecret) {
     return { merchant: null, error: buildMerchantAuthError() };
+  }
+
+  if (!isModernSecretHash(merchant.merchantSecretHash)) {
+    try {
+      const nextHash = await hashSecret(merchantSecret);
+      await prisma.merchant.updateMany({
+        where: {
+          id: merchant.id,
+          merchantSecretHash: merchant.merchantSecretHash,
+        },
+        data: { merchantSecretHash: nextHash },
+      });
+    } catch (error) {
+      console.error(
+        "Merchant-Secret-Hash konnte nicht aktualisiert werden:",
+        error instanceof Error ? error.message : error,
+      );
+    }
   }
 
   return { merchant, error: null };

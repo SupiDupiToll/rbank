@@ -1,18 +1,16 @@
+import { getBalancesForUser } from "@/lib/banking";
 import { prisma } from "@/lib/prisma";
-import { calculateBalanceCents } from "@/lib/banking";
 import { refreshWalletPassForUser } from "@/lib/wallet/service";
 
 export async function syncUserBalance(userId: string) {
-  const current = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { balanceCents: true },
-  });
-
-  const transactions = await prisma.transaction.findMany({
-    where: { userId, currency: "EUR" },
-    select: { type: true, amount: true },
-  });
-  const balanceCents = calculateBalanceCents(transactions, "EUR");
+  const [current, balances] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { balanceCents: true },
+    }),
+    getBalancesForUser(userId),
+  ]);
+  const balanceCents = balances.eurBalanceCents;
 
   if (current?.balanceCents === balanceCents) {
     return;
