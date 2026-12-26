@@ -2,7 +2,7 @@ import Foundation
 
 actor RBankAPI {
     let baseURL: URL
-    private let cookies: CookieStore
+    let cookies: CookieStore
     private let session: URLSession
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
