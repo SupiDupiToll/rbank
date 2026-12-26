@@ -18,6 +18,14 @@ Native SwiftUI-App für den Kundenbereich von RBank. Sie bildet die Kundenfunkti
 
 Kein Xcode auf dem Build-Rechner? Das Projekt wurde in dieser Umgebung nicht mit `xcodebuild` gebaut. Geprüft wurden Swift-Syntax (`swiftc -parse`), die reine Rechen- und Parsing-Logik unter Linux sowie die Struktur des Xcode-Projekts.
 
+## AltStore / SideStore
+
+Jeder Build aus `.github/workflows/ios-unsigned-ipa.yml` wird als unsignierte IPA im rollierenden Release `ios-latest` veröffentlicht. Dazu erzeugt der Workflow eine AltStore-/SideStore-Quelle:
+
+`https://github.com/SupiDupiToll/rbank/releases/download/ios-latest/altstore-source.json`
+
+Diese URL in AltStore oder SideStore unter **Sources** hinzufügen. Die Quelle zeigt den neuesten Build; die Build-Nummer entspricht der GitHub-Run-Nummer. Die IPA ist unsigniert und wird von AltStore/SideStore mit der eigenen Apple-ID signiert. Passkeys funktionieren nur mit einem Profil, das Associated Domains enthält.
+
 ## Funktionen
 
 - **Anmeldung:** Die Stack-Auth-Anmeldung läuft in einem `WKWebView` auf `/login?redirect=/dashboard`. Passkey, E-Mail und Passwort werden dort angeboten. Danach werden die Sitzungscookies in den `CookieStore` übernommen und für `URLSession`-Aufrufe als `Cookie`-Header verwendet. Die Cookies liegen im Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
