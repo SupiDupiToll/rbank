@@ -1,0 +1,91 @@
+name: iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - freebuff/0b59a91d8b1ee68733d1faf1
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-unsigned-ipa.yml"
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain versions
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          swift --version
+
+      - name: Build app without code signing
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/RBank.xcodeproj \
+            -scheme RBank \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/RBank.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::RBank.app was not produced at $APP_PATH"
+            exit 1
+          fi
+
+          echo "== Binary =="
+          lipo -info "$APP_PATH/RBank"
+          file "$APP_PATH/RBank"
+
+          echo "== Info.plist check =="
+          plutil -lint "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$APP_PATH/Info.plist"
+
+          echo "== Signing status =="
+          codesign -dv "$APP_PATH" 2>&1 || echo "App is unsigned (expected)"
+
+          rm -rf Payload RBank-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/RBank.app
+          zip -qry RBank-unsigned.ipa Payload
+          rm -rf Payload
+
+          echo "== IPA check =="
+          ls -lh RBank-unsigned.ipa
+          unzip -tq RBank-unsigned.ipa
+          unzip -Z1 RBank-unsigned.ipa | grep -qx 'Payload/RBank.app/Info.plist'
+          unzip -Z1 RBank-unsigned.ipa | grep -qx 'Payload/RBank.app/RBank'
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RBank-unsigned-ipa
+          path: RBank-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
