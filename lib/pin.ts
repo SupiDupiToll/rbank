@@ -1,34 +1,17 @@
-import { scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
-import { compare, hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import {
+  hashSecret,
+  isModernSecretHash,
+  verifySecret,
+} from "@/lib/secret-hash";
 import { pinSchema } from "@/lib/security";
 
-const scrypt = promisify(scryptCallback);
-const KEY_BYTES = 64;
 const MAX_PIN_ATTEMPTS = 5;
 const PIN_LOCK_WINDOW_MS = 10 * 60_000;
 
 export async function hashPin(pin: string) {
   const normalizedPin = pinSchema.parse(pin);
-  return hash(normalizedPin, 12);
-}
-
-async function verifyLegacyScryptPin(pin: string, pinHash: string) {
-  const [salt, storedHash] = pinHash.split(":");
-
-  if (!salt || !storedHash) {
-    return false;
-  }
-
-  const derivedKey = (await scrypt(pin, salt, KEY_BYTES)) as Buffer;
-  const storedBuffer = Buffer.from(storedHash, "hex");
-
-  if (storedBuffer.length !== derivedKey.length) {
-    return false;
-  }
-
-  return timingSafeEqual(storedBuffer, derivedKey);
+  return hashSecret(normalizedPin);
 }
 
 export async function verifyPin(pin: string, pinHash: string | null | undefined) {
@@ -37,12 +20,35 @@ export async function verifyPin(pin: string, pinHash: string | null | undefined)
   }
 
   const normalizedPin = pinSchema.parse(pin);
+  return verifySecret(normalizedPin, pinHash);
+}
 
-  if (pinHash.startsWith("$2")) {
-    return compare(normalizedPin, pinHash);
+/**
+ * Aktualisiert einen alten bcrypt-/scrypt-PIN-Hash nach erfolgreicher Prüfung
+ * auf das schnelle native PBKDF2-Format. Fehler blockieren den Aufruf nicht.
+ */
+export async function upgradeLegacyPinHash(
+  userId: string,
+  pin: string,
+  pinHash: string | null | undefined,
+) {
+  if (!pinHash || isModernSecretHash(pinHash)) {
+    return;
   }
 
-  return verifyLegacyScryptPin(normalizedPin, pinHash);
+  try {
+    const normalizedPin = pinSchema.parse(pin);
+    const nextHash = await hashSecret(normalizedPin);
+    await prisma.user.updateMany({
+      where: { id: userId, paymentPinHash: pinHash },
+      data: { paymentPinHash: nextHash },
+    });
+  } catch (error) {
+    console.error(
+      "PIN-Hash konnte nicht aktualisiert werden:",
+      error instanceof Error ? error.message : error,
+    );
+  }
 }
 
 export function getPinAttemptsRemaining(attemptCount: number) {

@@ -1,4 +1,5 @@
 import { Prisma } from "@/lib/generated/prisma/client";
+import { getBalancesForUser } from "@/lib/banking";
 import { prisma } from "@/lib/prisma";
 import { settleOverdraftInterest } from "@/lib/overdraft";
 import { sendLoanReminderEmail } from "@/lib/email";
@@ -275,14 +276,8 @@ export async function makePayment(loanId: string, userId: string, allowOverdraft
 }
 
 async function getUserBalanceCentsTx(tx: Prisma.TransactionClient, userId: string) {
-  const transactions = await tx.transaction.findMany({
-    where: { userId, currency: "EUR" },
-    select: { type: true, amount: true },
-  });
-  return transactions.reduce(
-    (sum, t) => sum + (t.type === "INCOMING" ? t.amount : -t.amount),
-    0,
-  );
+  const balances = await getBalancesForUser(userId, tx);
+  return balances.eurBalanceCents;
 }
 
 export async function payoffLoan(loanId: string, userId: string) {

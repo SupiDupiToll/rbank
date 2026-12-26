@@ -29,39 +29,127 @@ export function calculateOverdraftInterestCents(balanceCents: number) {
 }
 
 async function settleOverdraftInterestForUser(userId: string) {
+  const todayStart = getUtcDayStart(new Date());
+  const lastDayToSettle = addUtcDays(todayStart, -1);
+
+  const lastSettled = await prisma.transaction.findFirst({
+    where: {
+      userId,
+      currency: "EUR",
+      source: "OVERDRAFT_INTEREST",
+      date: { lt: todayStart },
+    },
+    orderBy: { date: "desc" },
+    select: { date: true },
+  });
+  const lastSettledDay = lastSettled ? getUtcDayStart(lastSettled.date) : null;
+
+  if (lastSettledDay && lastSettledDay.getTime() >= lastDayToSettle.getTime()) {
+    return;
+  }
+
+  // Ohne bisherige Dispozinsbuchung und ohne jemals negativen Kontostand gibt
+  // es nichts abzurechnen. Die Prüfung läuft als einzelne SQL-Abfrage in der
+  // Datenbank, statt die komplette Historie in den Worker zu laden.
+  if (!lastSettledDay) {
+    const negativeCheck = await prisma.$queryRaw<Array<{ hasNegative: boolean | null }>>`
+      SELECT (COALESCE(MIN(running), 0) < 0) AS "hasNegative"
+      FROM (
+        SELECT SUM(CASE WHEN "type" = 'INCOMING' THEN "amount" ELSE -"amount" END)
+          OVER (ORDER BY "date" ASC, "createdAt" ASC) AS running
+        FROM "Transaction"
+        WHERE "userId" = ${userId}
+          AND "currency" = 'EUR'::"TransactionCurrency"
+          AND "date" < ${todayStart.toISOString()}::timestamp
+      ) AS balances
+    `;
+
+    if (!negativeCheck[0]?.hasNegative) {
+      return;
+    }
+  }
+
   await prisma.$transaction(async (tx) => {
-    const todayStart = getUtcDayStart(new Date());
+    const currentLastSettled = await tx.transaction.findFirst({
+      where: {
+        userId,
+        currency: "EUR",
+        source: "OVERDRAFT_INTEREST",
+        date: { lt: todayStart },
+      },
+      orderBy: { date: "desc" },
+      select: { date: true },
+    });
+    const currentLastSettledDay = currentLastSettled
+      ? getUtcDayStart(currentLastSettled.date)
+      : null;
+
+    if (
+      currentLastSettledDay &&
+      currentLastSettledDay.getTime() >= lastDayToSettle.getTime()
+    ) {
+      return;
+    }
+
+    let startDay: Date;
+    let balanceCents = 0;
+
+    if (currentLastSettledDay) {
+      startDay = addUtcDays(currentLastSettledDay, 1);
+
+      const openingSums = await tx.transaction.groupBy({
+        by: ["type"],
+        where: {
+          userId,
+          currency: "EUR",
+          date: { lt: startDay },
+        },
+        _sum: { amount: true },
+      });
+      balanceCents = openingSums.reduce(
+        (sum, row) =>
+          sum +
+          (row.type === "INCOMING"
+            ? (row._sum.amount ?? 0)
+            : -(row._sum.amount ?? 0)),
+        0,
+      );
+    } else {
+      const firstTransaction = await tx.transaction.findFirst({
+        where: { userId, currency: "EUR", date: { lt: todayStart } },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        select: { date: true },
+      });
+
+      if (!firstTransaction) {
+        return;
+      }
+
+      startDay = getUtcDayStart(firstTransaction.date);
+    }
+
+    if (startDay.getTime() > lastDayToSettle.getTime()) {
+      return;
+    }
 
     const transactions = await tx.transaction.findMany({
-      where: { userId, currency: "EUR", date: { lt: todayStart } },
+      where: {
+        userId,
+        currency: "EUR",
+        date: { gte: startDay, lt: todayStart },
+      },
       orderBy: [{ date: "asc" }, { createdAt: "asc" }],
       select: {
         type: true,
         amount: true,
         date: true,
-        source: true,
       },
     });
 
-    if (transactions.length === 0) {
-      return;
-    }
-
-    const lastDayToSettle = addUtcDays(todayStart, -1);
-    const settledDays = new Set<number>();
-
-    for (const transaction of transactions) {
-      if (transaction.source === "OVERDRAFT_INTEREST" && transaction.date < todayStart) {
-        settledDays.add(getUtcDayKey(transaction.date));
-      }
-    }
-
-    let balanceCents = 0;
     let transactionIndex = 0;
-    const firstDay = getUtcDayStart(transactions[0].date);
 
     for (
-      let currentDay = firstDay;
+      let currentDay = startDay;
       currentDay.getTime() <= lastDayToSettle.getTime();
       currentDay = addUtcDays(currentDay, 1)
     ) {
@@ -77,7 +165,7 @@ async function settleOverdraftInterestForUser(userId: string) {
         transactionIndex += 1;
       }
 
-      if (balanceCents >= 0 || settledDays.has(currentDayKey)) {
+      if (balanceCents >= 0) {
         continue;
       }
 
@@ -99,7 +187,6 @@ async function settleOverdraftInterestForUser(userId: string) {
       });
 
       balanceCents -= interestAmount;
-      settledDays.add(currentDayKey);
     }
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }

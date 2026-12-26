@@ -1,5 +1,7 @@
+const germanDateFormatter = new Intl.DateTimeFormat("de-DE");
+
 export function formatGermanDate(dateValue: string | Date) {
-  return new Intl.DateTimeFormat("de-DE").format(new Date(dateValue));
+  return germanDateFormatter.format(new Date(dateValue));
 }
 
 export function toDateInputValue(dateValue: string | Date) {

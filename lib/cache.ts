@@ -61,6 +61,7 @@ export function forgetPrefix(prefix: string) {
 
 export const pageCacheKeys = {
   overview: (userId: string) => `page:overview:${userId}`,
+  transfer: (userId: string) => `page:transfer:${userId}`,
   transactions: (userId: string, query = "") =>
     `page:transactions:${userId}:${query}`,
   festgeldList: (userId: string) => `page:festgeld:${userId}`,
@@ -78,6 +79,7 @@ export const pageCacheKeys = {
 
 const userPrefixes = [
   "page:overview:",
+  "page:transfer:",
   "page:transactions:",
   "page:festgeld:",
   "page:kredite:",
