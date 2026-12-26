@@ -35,7 +35,7 @@ jobs:
       - name: Build app without code signing
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild -quiet \
             -project ios/RBank.xcodeproj \
             -scheme RBank \
             -configuration Release \
@@ -46,35 +46,41 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            build 2>&1 | tee "$RUNNER_TEMP/ios-build.log"
+            build 2>&1 | tee ios-build.log
 
       - name: Publish build errors
         if: failure()
         run: |
-          LOG="$RUNNER_TEMP/ios-build.log"
+          LOG="ios-build.log"
           if [ ! -f "$LOG" ]; then
             echo "No build log found."
             exit 0
           fi
+          ERRORS=$(grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true)
           {
             echo "## Build errors"
             echo '```'
-            grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true
+            echo "$ERRORS"
             echo '```'
-            echo "## Last 80 lines"
+            echo "## Last 60 lines"
             echo '```'
-            tail -n 80 "$LOG"
+            tail -n 60 "$LOG"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           echo "== Errors =="
-          grep -n -E "error:|fatal error:|BUILD FAILED|The following build commands failed" "$LOG" | head -80 || true
+          echo "$ERRORS"
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then
+              echo "::error title=iOS build error::${line//$'\r'/}"
+            fi
+          done <<< "$ERRORS"
 
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: ios-build-log
-          path: ${{ runner.temp }}/ios-build.log
+          path: ios-build.log
           if-no-files-found: warning
           retention-days: 14
 
